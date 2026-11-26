@@ -6,3 +6,5 @@ developer_key*
 *.der
 *.pem
 secrets/
+__pycache__/
+*.pyc
