@@ -75,14 +75,14 @@ module Wx {
             return "SEM DADOS";
         }
         if (indexAt(f, now) < 0) {
-            return "PREVISAO EXPIRADA";
+            return "PREVISÃO EXPIRADA";
         }
         var rain = nextRain(f, now);
         if (rain == null) {
-            return "SEM CHUVA ATE " + hourLabel(last(f));
+            return noRainText(f, now);
         }
         if ((rain[0] as Number) <= now) {
-            return "CHUVA ATE " + hourLabel(rain[1] as Number);
+            return "CHUVA ATÉ " + hourLabel(rain[1] as Number);
         }
         // Resolução: 1 h.
         var s = (rain[0] as Number) - now;
@@ -92,7 +92,36 @@ module Wx {
         return "CHUVA " + hourLabel(rain[0] as Number) + " EM " + ((s + 1800) / 3600) + "H";
     }
 
-    // Contagem curta até à chuva: "3H", "40M", "JA" (prevista nesta hora), "NAO" (não há
+    // "SEM CHUVA PRÓX. 23H": horas de previsão que restam (não confundir com uma hora do dia).
+    function noRainText(f as Dictionary, now as Number) as String {
+        return "SEM CHUVA PRÓX. " + ((last(f) - now) / 3600) + "H";
+    }
+
+    // Linha de prioridade do glance: [texto, urgente]. Urgente = desenhar em caixa branca.
+    // Ordem: chuva agora ou em <3 h, chuva mais tarde, pressão a cair depressa, sem chuva.
+    function glanceAlert(f as Dictionary, now as Number) as Array {
+        var rain = nextRain(f, now);
+        if (rain != null) {
+            var s = (rain[0] as Number) - now;
+            if (s <= 0) {
+                return ["CHUVA ATÉ " + hourLabel(rain[1] as Number), true];
+            }
+            if (s < 3 * 3600) {
+                return ["CHUVA EM " + rainCountdown(f, now), true];
+            }
+            return ["CHUVA ÀS " + hourLabel(rain[0] as Number), false];
+        }
+        var d = pressureTrend(f, indexAt(f, now));
+        if (d != null && d <= -TREND_LIMITS[1]) {
+            return ["PRESSÃO A DESCER", true];
+        }
+        if (d != null && d >= TREND_LIMITS[1]) {
+            return ["PRESSÃO A SUBIR", false];
+        }
+        return [noRainText(f, now), false];
+    }
+
+    // Contagem curta até à chuva: "3H", "40M", "JÁ" (prevista nesta hora), "NÃO" (não há
     // na previsão) ou "--" (sem previsão válida). Para a janela circular e o glance.
     function rainCountdown(f as Dictionary or Null, now as Number) as String {
         if (f == null || indexAt(f, now) < 0) {
@@ -100,11 +129,11 @@ module Wx {
         }
         var rain = nextRain(f, now);
         if (rain == null) {
-            return "NAO";
+            return "NÃO";
         }
         var s = (rain[0] as Number) - now;
         if (s <= 0) {
-            return "JA";
+            return "JÁ";
         }
         return s < 3600 ? (s / 60) + "M" : ((s + 1800) / 3600) + "H";
     }
@@ -134,14 +163,14 @@ module Wx {
         }
         var a = d.abs();
         if (a < TREND_LIMITS[0]) {
-            return "ESTAVEL";
+            return "ESTÁVEL";
         }
         var up = d > 0;
         if (a < TREND_LIMITS[1]) {
             return up ? "SOBE" : "DESCE";
         }
         if (a < TREND_LIMITS[2]) {
-            return up ? "SOBE RAPIDO" : "DESCE RAPIDO";
+            return up ? "SOBE RÁPIDO" : "DESCE RÁPIDO";
         }
         return up ? "SUBIDA FORTE" : "QUEDA FORTE";
     }

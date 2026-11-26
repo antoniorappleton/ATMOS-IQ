@@ -74,7 +74,7 @@ function testNextRainLater(logger as Logger) as Boolean {
 function testNextRainNow(logger as Logger) as Boolean {
     var f = fixture([0, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     var now = T0 + 600; // hora 1 cobre 00:00–01:00: está a chover agora
-    Test.assertEqual(Wx.rainCountdown(f, now), "JA");
+    Test.assertEqual(Wx.rainCountdown(f, now), "JÁ");
     return true;
 }
 
@@ -82,7 +82,7 @@ function testNextRainNow(logger as Logger) as Boolean {
 function testNoRainAndExpired(logger as Logger) as Boolean {
     var f = fixture([0, 0, null, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     Test.assert(Wx.nextRain(f, T0) == null);
-    Test.assertEqual(Wx.rainCountdown(f, T0), "NAO");
+    Test.assertEqual(Wx.rainCountdown(f, T0), "NÃO");
     Test.assertEqual(Wx.rainCountdown(f, T0 + 13 * 3600), "--"); // fora da previsão
     Test.assertEqual(Wx.rainCountdown(null, T0), "--");
     return true;
@@ -117,10 +117,10 @@ function testPressureTrend(logger as Logger) as Boolean {
     var f = fixture([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     Test.assert(Wx.pressureTrend(f, 2) == null);      // sem 3 h anteriores
     Test.assertEqual(Wx.pressureTrend(f, 3), -30);       // 1020,0 → 1017,0
-    Test.assertEqual(Wx.trendName(-30), "DESCE RAPIDO");
+    Test.assertEqual(Wx.trendName(-30), "DESCE RÁPIDO");
     Test.assertEqual(Wx.pressureTrend(f, 7), -110);
     Test.assertEqual(Wx.trendName(-110), "QUEDA FORTE");
-    Test.assertEqual(Wx.trendName(9), "ESTAVEL");
+    Test.assertEqual(Wx.trendName(9), "ESTÁVEL");
     Test.assertEqual(Wx.trendName(15), "SOBE");
     return true;
 }
@@ -210,5 +210,30 @@ function testGraphAtOutside(logger as Logger) as Boolean {
     Test.assert(Graph.at(a, -1) == null);
     Test.assert(Graph.at(a, 3) == null);
     Test.assertEqual(Graph.at(a, 2), 3);
+    return true;
+}
+
+// MARK: Glance (V0.3)
+
+(:test)
+function testGlanceAlertPriorities(logger as Logger) as Boolean {
+    // Chuva daqui a ~1 h: urgente.
+    var a = Wx.glanceAlert(fixture([0, 0, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0]), T0 + 1800);
+    Test.assertEqual(a[0], "CHUVA EM 30M");
+    Test.assertEqual(a[1], true);
+    // Chuva só daqui a ~8 h: informativo, com a hora.
+    a = Wx.glanceAlert(fixture([0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0]), T0 + 1800);
+    Test.assert((a[0] as String).find("CHUVA ÀS") == 0);
+    Test.assertEqual(a[1], false);
+    // Sem chuva e pressão a cair 3 hPa em 3 h (hora 4 da fixture: 1015,0 vs 1018,0): urgente.
+    a = Wx.glanceAlert(fixture([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), T0 + 4 * 3600);
+    Test.assertEqual(a[0], "PRESSÃO A DESCER");
+    Test.assertEqual(a[1], true);
+    // Sem chuva e pressão estável: horas de previsão que restam.
+    var f = fixture([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    f["B"] = [10200, 10200, 10200, 10200, 10200, 10200, 10200, 10200, 10200, 10200, 10200, 10200];
+    a = Wx.glanceAlert(f, T0 + 3600);
+    Test.assertEqual(a[0], "SEM CHUVA PRÓX. 10H");
+    Test.assertEqual(a[1], false);
     return true;
 }

@@ -1,0 +1,272 @@
+ATMOS IQ - GUIA DE UTILIZAÇÃO
+Garmin Instinct 3 Solar 45 mm  |  versão 0.3
+Observe. Understand. Anticipate.
+=============================================================================
+
+O QUE É
+-------
+O ATMOS IQ mostra a previsão do tempo em terra e no mar como um instrumento:
+gráficos ao longo das horas com um cursor comum, contagens decrescentes e
+avisos curtos. Serve para responder depressa a três perguntas:
+
+  1. Como está agora?
+  2. O que vai mudar nas próximas horas, e quando?
+  3. Que janela de tempo serve para o que quero fazer?
+
+De onde vêm os dados:
+  - Terra: Open-Meteo (temperatura, chuva, probabilidade de chuva, vento,
+    rajada, direção e pressão), de 6 h para trás a 24 h para a frente.
+  - Mar: Open-Meteo Marine (ondas, ondulação, vaga, corrente, maré e
+    temperatura da água) num ponto no mar escolhido nas definições.
+  - Os pedidos saem do relógio através da app Garmin Connect do telemóvel.
+    Não é precisa outra app.
+
+O relógio guarda a última previsão. Sem telemóvel continua a mostrá-la e
+diz sempre há quanto tempo foi recebida.
+
+
+ANTES DE COMEÇAR (DEFINIÇÕES)
+-----------------------------
+Na app Connect IQ do telemóvel: Os meus dispositivos > ATMOS IQ > Definições.
+
+  - Latitude/Longitude fixas: deixar vazio para usar a posição do relógio.
+  - Previsão marítima: ligada/desligada.
+  - Ponto marítimo: um ponto NO MAR. Para Lisboa: 38.625 / -9.292 (saída
+    do Tejo, Bugio-Caparica). Para Cascais-Guincho: 38.780 / -9.550.
+    Sem ponto definido, a parte do mar fica desligada.
+  - Atualização automática: 2, 4 (ECO, recomendado) ou 6 horas.
+  - Unidade do vento: km/h ou nós.
+
+
+BOTÕES
+------
+  Nas páginas:
+    UP / DOWN     página anterior / seguinte
+    GPS           Overview > Timeline; Timeline ou Marine > modo cursor;
+                  API Monitor > atualizar agora
+    BACK          sair
+
+  No modo cursor (Timeline e Marine):
+    UP / DOWN     hora anterior / hora seguinte
+    GPS           abre ou fecha os valores exatos dessa hora
+    MENU          (UP premido) troca entre Timeline e Marine sem perder a hora
+    BACK          volta às páginas; a hora escolhida mantém-se até sair
+
+  Mudar de página nunca gasta pedidos à Internet.
+
+
+=============================================================================
+1. GLANCE (lista de vistas rápidas)
+=============================================================================
+
+    ATMOS IQ  11M
+    13°  O 6 KM/H
+         1021 HPA
+    SEM CHUVA PRÓX. 22H
+
+  Linha 1  Nome e idade dos dados ("11M" = recebidos há 11 minutos).
+           Com "!" no fim, os dados são velhos (mais de 2 ciclos de
+           atualização) ou a previsão já acabou: não confiar sem atualizar.
+  Linha 2  Temperatura agora, em grande. Ao lado: de onde vem o vento e a
+           velocidade média ("O 6" = de Oeste, 6 km/h) e a pressão ao nível
+           do mar.
+  Linha 3  O aviso mais importante, por esta ordem:
+             [CHUVA ATÉ 17H]     está a chover (previsto) e para às 17h
+             [CHUVA EM 40M]      chuva em menos de 3 horas
+             CHUVA ÀS 18H        chuva mais tarde, ainda dentro da previsão
+             [PRESSÃO A DESCER]  pressão a cair 3 hPa ou mais em 3 h
+             PRESSÃO A SUBIR     pressão a subir 3 hPa ou mais em 3 h
+             SEM CHUVA PRÓX. 22H nada disto nas horas de previsão que restam
+           Entre [ ] = em caixa branca, para chamar a atenção.
+
+  Decisão rápida: caixa branca = abrir a app e ver a Timeline. Texto normal
+  = as próximas horas são estáveis.
+
+
+=============================================================================
+2. OVERVIEW (página 1)
+=============================================================================
+
+    ATMOS IQ                ( CHUVA )
+    13.4C                   (  NÃO  )
+    VENTO O 6 R23 KM/H
+    1021 HPA ESTÁVEL
+    SEM CHUVA PRÓX. 22H
+    MAR 1.4M 11S BM 21:04
+    OPEN-METEO 11M
+
+  Temperatura  Valor da hora atual.
+  Janela       Contagem para a chuva: "2H", "40M", "JÁ" (chove nesta hora),
+               "NÃO" (não há chuva prevista), "--" (sem previsão válida).
+  VENTO        Direção de onde vem, vento médio e rajada (R). Uma rajada
+               muito acima do médio (por exemplo 6 com R23) quer dizer vento
+               irregular, em sopros.
+  HPA          Pressão ao nível do mar e o que mudou nas últimas 3 h:
+                 ESTÁVEL        menos de 1 hPa
+                 SOBE / DESCE   1 a 3 hPa
+                 ... RÁPIDO     3 a 6 hPa
+                 SUBIDA / QUEDA FORTE   6 hPa ou mais
+  Chuva        Quando começa ("CHUVA 18H EM 3H"), até quando dura ("CHUVA
+               ATÉ 17H") ou que não há nas horas que faltam.
+  MAR          Altura das ondas, período de pico da ondulação e próxima maré
+               (PM = preia-mar, BM = baixa-mar). Só aparece com ponto marítimo.
+  Última linha Fonte e idade dos dados. Em caixa branca ("DADOS 9H !") se
+               forem velhos ou a previsão tiver acabado.
+
+
+=============================================================================
+3. WEATHER TIMELINE (página 2)
+=============================================================================
+
+  Quatro faixas com o mesmo eixo de 12 horas e um cursor vertical tracejado:
+
+    TEMP   linha da temperatura (escala da própria janela)
+    CHUVA  barras por hora:
+             traço na base   sem chuva (menos de 0,1 mm)
+             barra vazia     fraca (até 2,5 mm/h)
+             barra cheia     moderada (2,5 a 10), forte (10 a 50) ou muito
+                             forte (50 ou mais); quanto mais alta, mais forte
+             nada            sem dados para essa hora
+    VENTO  linha cheia = vento médio; pontilhada = rajadas
+    PRESS  pressão ao nível do mar
+
+  Eixo     Pontilhado no passado, cheio no futuro. O triângulo marca agora.
+  Janela   "AGORA 16H", ou a distância à hora atual ("+3H", "-2H").
+
+  Como ler:
+    - A barra de chuva de uma hora cobre a hora anterior: a barra antes das
+      18H é a chuva entre as 17h e as 18h.
+    - Procurar coincidências na vertical: pressão a descer + vento e rajadas
+      a subir + barras de chuva a aparecer = deterioração a chegar.
+    - Vento médio e rajada a afastarem-se = vento mais irregular.
+    - Uma descida de pressão sozinha não confirma mau tempo.
+
+  Modo cursor (GPS): UP/DOWN andam hora a hora; o cabeçalho mostra a
+  temperatura e a classe de chuva dessa hora; a janela mostra a hora.
+
+
+=============================================================================
+4. VALORES EXATOS (GPS no modo cursor)
+=============================================================================
+
+    TEMP      8.2 °C
+    CHUVA     0.7 MM 100%      mm na hora e probabilidade de chover
+    VENTO     S 23 KM/H        direção de onde vem e vento médio
+    RAJADA    44 KM/H
+    PRESSÃO   1008.6 HPA
+    3H        DESCE            variação nas 3 h anteriores a essa hora
+
+  Usar para planear uma hora certa ("às 19h ainda chove?") e comparar duas
+  horas: GPS para fechar, UP/DOWN, GPS outra vez.
+
+
+=============================================================================
+5. MARINE TIMELINE (página 3)
+=============================================================================
+
+    ONDAS    linha cheia = altura significativa das ondas;
+             pontilhada = ondulação principal (vinda de longe)
+    PER.     período de pico da ondulação, em segundos
+    MARÉ     nível do mar (curva da maré)
+    VENTO T  vento da previsão de TERRA (outro ponto), para comparar
+
+  Cabeçalho: altura das ondas na hora do cursor e a próxima maré depois dessa
+  hora ("BM 21:04"). MENU troca para a Timeline de terra na mesma hora.
+
+  Como ler:
+    - Ondas a subir ao longo da janela = mar a agravar-se.
+    - Período alto (11 s ou mais) = ondulação longa e com mais energia: mais
+      força na rebentação, mesmo com a mesma altura.
+    - Ondas totais muito acima da ondulação principal = muita vaga local
+      (mar picado pelo vento).
+    - Maré: a curva mostra quando enche e vaza; as horas de PM/BM são
+      calculadas a partir da curva.
+
+
+=============================================================================
+6. VALORES DO MAR (GPS no modo cursor da Marine)
+=============================================================================
+
+    MAR 26/11  /  ÁGUA 11.9°C
+    ONDAS      1.7M 5S SE       altura, período médio, direção de onde vem
+    ONDULAÇÃO  0.2M 4S E        ondulação principal (período de pico)
+    2ª ONDUL.  0.1M 7S SE       segunda ondulação: duas de direções muito
+                                diferentes = mar cruzado
+    VAGA       1.6M             ondas feitas pelo vento local
+    MARÉ       0.9M ENCHE       nível e estado: ENCHE, VAZA ou ESTOFO (parada)
+    CORRENTE   0.6 KM/H E       velocidade e direção PARA ONDE corre
+
+
+=============================================================================
+7. API MONITOR (página 4)
+=============================================================================
+
+    API MON                 ( MEM )
+    POS GPS 2M              ( 35K )
+    AUTO 4H
+    GARMIN       OK
+    OPEN-METEO   OK 14M
+    MARINE       OK 7M
+    STORMGLASS   OFF
+    IPMA         OFF
+    GPS: ATUALIZAR
+
+  POS         De onde vem a posição: GPS (última do relógio), FIXA (das
+              definições) ou METEO (estação do Garmin Weather), e a idade.
+  AUTO 4H     Intervalo da atualização automática.
+  MEM         Memória usada pela app.
+  Estado de cada fonte:
+    OK 14M      dados recebidos há 14 minutos
+    CACHE 9H    a mostrar dados guardados, já com mais de 2 ciclos
+    A PEDIR     pedido em curso
+    A AGUARDAR  ainda não houve nenhum pedido
+    ERRO -104   sem ligação ao telemóvel (Bluetooth ou Garmin Connect)
+    ERRO -2 / -300  o telemóvel não respondeu a tempo
+    ERRO 4xx/5xx    o serviço recusou ou falhou; tenta no ciclo seguinte
+    OFF         fonte desligada ou ainda não incluída
+  STORMGLASS e IPMA aparecem OFF de propósito: ficam para as próximas
+  versões (marés astronómicas e avisos oficiais).
+  GPS         atualiza já todas as fontes (no máximo uma vez por minuto).
+
+
+=============================================================================
+8. EXEMPLOS DE DECISÃO
+=============================================================================
+
+  Caminhada ou corrida às 18h
+    Timeline, GPS, avançar até 18H: sem barras de chuva até lá e rajada
+    abaixo do teu limite = boa janela. Barras a aparecer antes = antecipar
+    ou adiar.
+
+  Sair de bicicleta
+    VENTO: linha cheia (médio) e pontilhada (rajadas). Rajadas muito acima
+    do médio tornam o vento lateral perigoso. A direção está em Valores.
+
+  Surf / ida ao mar
+    Marine: ondas e período a subir = mais energia; ver a maré (PM/BM) para
+    a hora que interessa ao teu spot; VENTO T a dizer se o vento de terra
+    acompanha. Confirmar sempre no local.
+
+  Tempo a piorar?
+    Glance com [PRESSÃO A DESCER] ou Overview com DESCE RÁPIDO / QUEDA FORTE
+    + vento a subir na Timeline + chuva a chegar = sinais coincidentes de
+    deterioração. Um só sinal não chega para concluir.
+
+  Sem telemóvel por perto
+    Os dados continuam a aparecer com a idade ("CACHE 9H", "DADOS 9H !").
+    Quanto mais velhos, menos confiança; o cursor continua a funcionar.
+
+
+=============================================================================
+LIMITAÇÕES E SEGURANÇA
+=============================================================================
+  - É uma previsão de modelo numérico, com resolução de 1 hora e de alguns
+    quilómetros. Chuva localizada, trovoada e nevoeiro podem não aparecer.
+  - Os valores do mar são ao largo: na praia, na rebentação, em barras e em
+    portos as condições podem ser bem diferentes.
+  - A maré vem do nível do mar do modelo (inclui o efeito da pressão) e é
+    pouco exata junto à costa. Não é uma tabela de marés oficial.
+  - Os textos "PRESSÃO A DESCER" e as classes de chuva são indicadores
+    calculados pela app, não avisos oficiais. Para avisos, consultar o IPMA.
+  - O ATMOS IQ não substitui avisos oficiais, instrumentos de navegação
+    certificados nem a avaliação das condições reais.

@@ -1,4 +1,4 @@
-# ATMOS IQ — V0.2
+# ATMOS IQ — V0.3
 
 Inteligência meteorológica pessoal para o Garmin Instinct 3 Solar 45 mm.
 Observe. Understand. Anticipate.
@@ -7,7 +7,9 @@ Arquitetura direta (Caderno de Encargos V1): só uma app Connect IQ em Monkey C.
 saem do relógio por `Communications.makeWebRequest()` e o Garmin Connect do telemóvel faz de
 gateway. Não há app Android nem servidor.
 
-## O que a V0.2 faz
+Guia de utilização (cada ecrã, como ler, exemplos de decisão): [docs/GUIA_ATMOS_IQ.txt](docs/GUIA_ATMOS_IQ.txt).
+
+## O que a V0.3 faz
 
 - **Fonte atmosférica:** Open-Meteo Forecast (sem chave). Um pedido traz 6 h passadas e 24 h previstas,
   hora a hora: temperatura, precipitação, probabilidade de precipitação, vento médio, rajada,
@@ -25,7 +27,10 @@ gateway. Não há app Android nem servidor.
   substitui a anterior se for válida. Valores em falta ficam `null`, nunca zero.
 - **Segundo plano (modo ECO):** de 4 em 4 h (2/4/6 h nas definições), só as fontes cuja cache
   esteja velha, seja de outro local (>~10 km) ou acabe nas próximas 6 h.
-- **Glance:** idade dos dados, temperatura e vento atuais, contagem para a chuva.
+- **Glance** (164×61 px): idade dos dados (com "!" se velhos), temperatura em grande, vento e
+  pressão, e um aviso prioritário (chuva agora ou em <3 h e pressão a cair depressa em caixa
+  branca; chuva mais tarde; ou "SEM CHUVA PRÓX. 22H"). As duas primeiras linhas cabem à
+  esquerda da janela circular, para quando o glance está no topo da lista.
 - **App, 4 páginas:**
   - **Overview:** temperatura, vento e rajada, pressão e tendência em 3 h, próximo período de chuva
     com contagem decrescente na janela circular, resumo do mar (onda, período, próxima maré),
