@@ -451,20 +451,21 @@ class AtmosView extends WatchUi.View {
         var i = (cursorT - (f["t"] as Number)) / 3600;
         var r = Wx.value(f, "R", i);
         var p = Wx.value(f, "P", i);
-        drawValues(dc, "VALORES", [
+        drawValues(dc, "VALORES", null, [
             ["TEMP", Wx.deci(Wx.value(f, "T", i)) + " °C"],
             ["CHUVA", Wx.deci(r) + " MM " + (p == null ? "" : p + "%")],
             ["VENTO", Wx.cardinal(Wx.value(f, "D", i)) + " " + Wx.speed(Wx.value(f, "W", i)) + " " + Wx.speedUnit()],
             ["RAJADA", Wx.speed(Wx.value(f, "G", i)) + " " + Wx.speedUnit()],
             ["PRESSÃO", Wx.deci(Wx.value(f, "B", i)) + " HPA"],
-            ["3H", Wx.trendName(Wx.pressureTrend(f, i))]], 16);
+            ["3H", Wx.trendName(Wx.pressureTrend(f, i))]], 15);
     }
 
     // Valores exatos da hora do cursor (mar). Corrente: direção para onde corre.
     private function drawMarineDetail(dc as Graphics.Dc) as Void {
         var m = _m as Dictionary;
         var i = (cursorT - (m["t"] as Number)) / 3600;
-        drawValues(dc, "MAR", [
+        // Temperatura da água no cabeçalho: 6 linhas cabem acima da moldura inferior.
+        drawValues(dc, "MAR", "ÁGUA " + Wx.deci(Wx.value(m, "TW", i)) + "°C", [
             ["ONDAS", Wx.metres(Wx.value(m, "H", i)) + "M " + Wx.whole(Wx.value(m, "HP", i)) + "S "
                 + Wx.cardinal(Wx.value(m, "HD", i))],
             ["ONDULAÇÃO", Wx.metres(Wx.value(m, "S", i)) + "M " + Wx.whole(Wx.value(m, "SP", i)) + "S "
@@ -473,19 +474,27 @@ class AtmosView extends WatchUi.View {
                 + Wx.cardinal(Wx.value(m, "S2D", i))],
             ["VAGA", Wx.metres(Wx.value(m, "V", i)) + "M"],
             ["MARÉ", Wx.metres(Wx.value(m, "L", i)) + "M " + Wx.tideState(m, i)],
-            ["CORRENTE", Wx.deci(Wx.value(m, "C", i)) + " KM/H " + Wx.cardinal(Wx.value(m, "CD", i))],
-            ["ÁGUA", Wx.deci(Wx.value(m, "TW", i)) + " °C"]], 14);
+            ["CORRENTE", Wx.deci(Wx.value(m, "C", i)) + " KM/H " + Wx.cardinal(Wx.value(m, "CD", i))]], 14);
     }
 
-    private function drawValues(dc as Graphics.Dc, title as String, rows as Array, step as Number) as Void {
+    // Cabeçalho: título e data (ou título + data e uma linha extra, se sub não for null).
+    private function drawValues(dc as Graphics.Dc, title as String, sub as String or Null, rows as Array,
+            step as Number) as Void {
         var info = Gregorian.info(new Time.Moment(cursorT), Time.FORMAT_SHORT);
         var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         var left = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
         var right = Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER;
-        dc.drawText(64, 30, _text, title, center);
-        dc.drawText(64, 48, _text, info.day.format("%02d") + "/" + (info.month as Number).format("%02d"), center);
+        var date = info.day.format("%02d") + "/" + (info.month as Number).format("%02d");
+        if (sub == null) {
+            dc.drawText(58, 30, _text, title, center);
+            dc.drawText(58, 48, _text, date, center);
+        } else {
+            dc.drawText(58, 30, _text, title + " " + date, center);
+            dc.drawText(58, 48, _text, sub, center);
+        }
         drawSubWindow(dc, "HORA", Wx.hourLabel(cursorT));
-        var y0 = step < 16 ? 73 : 76;
+        // Primeira linha abaixo do aro da janela circular (~70 px).
+        var y0 = step < 15 ? 77 : 79;
         for (var k = 0; k < rows.size(); k++) {
             var y = y0 + k * step;
             var inset = k == rows.size() - 1 ? 22 : 10;

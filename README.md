@@ -124,6 +124,17 @@ App nova e independente (UUID `6fc3146f5c48494099b8d55696178ea7`), só para o
 Instalada pela loja, as definições ficam na app Connect IQ do telemóvel (*Os meus dispositivos*
 → ATMOS IQ → *Definições*): posição fixa, ponto marítimo, intervalo e unidade do vento.
 
+Imagens para a loja (pasta `store/`, geradas por scripts em `store/tools/`):
+
+| Ficheiro | Medida | Gerado por |
+|---|---|---|
+| `store-icon-500.png`, `store-icon-1024.png` | 500×500, 1024×1024 | `make_icon.py` |
+| `hero-1440x720.png` (texto em inglês) | 1440×720 | `make_hero.py` |
+| `screenshots/01…08-*.png` (Overview, Timeline, cursor, valores, Marine, valores do mar, API Monitor, glance) | 680×866, ≤150 KB | `capture.sh` + `crop.py` |
+
+As capturas usam dados reais do Open-Meteo para Belfast e o Mar da Irlanda (chuva e mar a
+crescer); `capture.sh` precisa do simulador aberto e livre durante ~5 min.
+
 Notas para a submissão:
 - **Privacidade:** a posição (3 casas decimais) e o ponto marítimo são enviados ao Open-Meteo,
   através do Garmin Connect. Nada mais sai do relógio.
