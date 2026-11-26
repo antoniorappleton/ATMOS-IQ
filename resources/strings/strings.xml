@@ -1,0 +1,15 @@
+<strings>
+    <string id="AppName">ATMOS IQ</string>
+    <string id="LatTitle">Latitude fixa (vazio = posicao do relogio)</string>
+    <string id="LonTitle">Longitude fixa (vazio = posicao do relogio)</string>
+    <string id="MarineTitle">Previsao maritima (Open-Meteo Marine)</string>
+    <string id="MarineLatTitle">Ponto maritimo: latitude (no mar)</string>
+    <string id="MarineLonTitle">Ponto maritimo: longitude (no mar)</string>
+    <string id="IntervalTitle">Atualizacao automatica</string>
+    <string id="Interval2">2 horas</string>
+    <string id="Interval4">4 horas (ECO)</string>
+    <string id="Interval6">6 horas</string>
+    <string id="SpeedUnitTitle">Unidade do vento</string>
+    <string id="UnitKmh">km/h</string>
+    <string id="UnitKnots">nos</string>
+</strings>

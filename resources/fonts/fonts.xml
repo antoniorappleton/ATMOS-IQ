@@ -1,0 +1,5 @@
+<fonts>
+    <!-- Fontes pixelizadas 1 bit geradas por tools/gen_fonts.py (DejaVu Sans Condensed Bold) -->
+    <font id="F9" filename="f9.fnt" antialias="false"/>
+    <font id="F13" filename="f13.fnt" antialias="false"/>
+</fonts>

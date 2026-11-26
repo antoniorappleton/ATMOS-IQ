@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!-- Appleton Labs — ATMOS IQ V0.1 (watch-app com glance, Garmin Instinct 3 Solar 45 mm) -->
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+    <iq:application
+        id="6fc3146f5c48494099b8d55696178ea7"
+        type="watch-app"
+        name="@Strings.AppName"
+        entry="AtmosApp"
+        launcherIcon="@Drawables.LauncherIcon"
+        minApiLevel="4.2.0">
+        <iq:products>
+            <iq:product id="instinct3solar45mm"/>
+        </iq:products>
+        <iq:permissions>
+            <!-- Serviço em segundo plano: atualização periódica (modo ECO, 4 h) -->
+            <iq:uses-permission id="Background"/>
+            <!-- makeWebRequest através do Garmin Connect -->
+            <iq:uses-permission id="Communications"/>
+            <!-- Última posição conhecida do relógio (sem GPS contínuo) -->
+            <iq:uses-permission id="Positioning"/>
+        </iq:permissions>
+        <iq:languages>
+            <iq:language>por</iq:language>
+        </iq:languages>
+        <iq:barrels/>
+    </iq:application>
+</iq:manifest>

@@ -1,0 +1,14 @@
+<properties>
+    <!-- Posição fixa opcional, em graus decimais ("38.72" ou "38,72"). Vazio = posição do relógio. -->
+    <property id="Lat" type="string"></property>
+    <property id="Lon" type="string"></property>
+    <!-- Perfil marítimo: ponto no mar próprio, definido pelo utilizador (vazio = mar desligado;
+         não se assume nenhum local). -->
+    <property id="Marine" type="boolean">true</property>
+    <property id="MarineLat" type="string"></property>
+    <property id="MarineLon" type="string"></property>
+    <!-- Horas entre atualizações automáticas em segundo plano -->
+    <property id="Interval" type="number">4</property>
+    <!-- 0 km/h, 1 nós -->
+    <property id="SpeedUnit" type="number">0</property>
+</properties>

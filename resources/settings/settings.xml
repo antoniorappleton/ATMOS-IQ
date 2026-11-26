@@ -1,0 +1,30 @@
+<settings>
+    <setting propertyKey="@Properties.Lat" title="@Strings.LatTitle">
+        <settingConfig type="alphaNumeric" maxLength="12"/>
+    </setting>
+    <setting propertyKey="@Properties.Lon" title="@Strings.LonTitle">
+        <settingConfig type="alphaNumeric" maxLength="12"/>
+    </setting>
+    <setting propertyKey="@Properties.Marine" title="@Strings.MarineTitle">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.MarineLat" title="@Strings.MarineLatTitle">
+        <settingConfig type="alphaNumeric" maxLength="12"/>
+    </setting>
+    <setting propertyKey="@Properties.MarineLon" title="@Strings.MarineLonTitle">
+        <settingConfig type="alphaNumeric" maxLength="12"/>
+    </setting>
+    <setting propertyKey="@Properties.Interval" title="@Strings.IntervalTitle">
+        <settingConfig type="list">
+            <listEntry value="2">@Strings.Interval2</listEntry>
+            <listEntry value="4">@Strings.Interval4</listEntry>
+            <listEntry value="6">@Strings.Interval6</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.SpeedUnit" title="@Strings.SpeedUnitTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.UnitKmh</listEntry>
+            <listEntry value="1">@Strings.UnitKnots</listEntry>
+        </settingConfig>
+    </setting>
+</settings>
