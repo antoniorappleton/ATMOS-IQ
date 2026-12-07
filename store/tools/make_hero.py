@@ -1,7 +1,8 @@
-"""Imagem de destaque da loja Connect IQ: store/hero-1440x720.png (texto em inglês).
+"""Imagem de destaque da loja Connect IQ: store/hero-1440x720.png (texto em português,
+como a app; o lema fica em inglês, como no logótipo).
 
 Usa as capturas reais de store/screenshots (correr antes store/tools/capture.sh):
-três relógios (Overview, Weather Timeline, Marine) sobre um fundo de instrumento.
+três relógios (Alertas, Visão Geral, Mar & Tempo) sobre um fundo de instrumento.
 
 Uso: python store/tools/make_hero.py   (a partir da pasta do projeto)
 """
@@ -86,25 +87,25 @@ def text(img):
     d.text((x, 128), "CONNECT IQ  ·  INSTINCT 3 SOLAR", font=font(22, True), fill=ORANGE)
     d.text((x - 4, 158), "ATMOS IQ", font=font(112, True), fill=WHITE)
     d.text((x, 290), "Observe. Understand. Anticipate.", font=font(32, False), fill=GREY)
-    features = ["Weather Timeline with one time cursor",
-                "Marine: swell, peak period and tides",
-                "Rain countdown right in the glance",
-                "Works offline, kind to the battery"]
+    features = ["Visão Geral e decisão rápida",
+                "Alertas com recomendação",
+                "Linha do Tempo e janela ideal",
+                "Mar: maré, ondas e água"]
     for k, line in enumerate(features):
         y = 372 + k * 52
         d.rectangle([x, y + 14, x + 22, y + 19], fill=ORANGE)
         d.text((x + 40, y), line, font=font(29, False), fill=WHITE)
-    d.text((x, 612), "Open-Meteo forecasts  ·  no phone app needed", font=font(20, False), fill=GREY)
+    d.text((x, 612), "Previsões Open-Meteo  ·  sem app no telemóvel", font=font(20, False), fill=GREY)
 
 
 if __name__ == "__main__":
     hero = background().convert("RGBA")
-    left = watch("01-overview.png", 440)
-    right = watch("05-marine.png", 440)
-    centre = watch("02-timeline.png", 580)
-    place(hero, left, 690, 160)
-    place(hero, right, W - right.width - 12, 160)
-    place(hero, centre, 880, 74)
+    left = watch("02-alertas.png", 350)
+    right = watch("04-mar.png", 350)
+    centre = watch("01-visao-geral.png", 440)
+    place(hero, left, 600, 205)
+    place(hero, right, W - right.width - 4, 205)
+    place(hero, centre, 600 + left.width - 34, 140)
     text(hero)
     path = os.path.join(STORE, "hero-1440x720.png")
     hero.convert("RGB").save(path, optimize=True)

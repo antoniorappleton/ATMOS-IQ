@@ -12,8 +12,9 @@ Guia de utilização (cada ecrã, como ler, exemplos de decisão): [docs/GUIA_AT
 ## O que a V0.3 faz
 
 - **Fonte atmosférica:** Open-Meteo Forecast (sem chave). Um pedido traz 6 h passadas e 24 h previstas,
-  hora a hora: temperatura, precipitação, probabilidade de precipitação, vento médio, rajada,
-  direção e pressão ao nível do mar. Resposta medida: ~1,8 KB.
+  hora a hora: temperatura, sensação térmica, precipitação, probabilidade de precipitação, vento
+  médio, rajada, direção, pressão ao nível do mar, código do tempo (OMM) e dia/noite.
+  Resposta medida com 7 variáveis: ~1,8 KB (as 3 novas ainda por medir).
 - **Fonte marítima:** Open-Meteo Marine (sem chave), ponto no mar definido pelo utilizador nas
   definições (sem ponto, o mar fica desligado), `cell_selection=sea`, mesma janela de 30 h. 15 variáveis:
   onda total, ondulação principal (período de **pico**), vaga, 2.ª ondulação, corrente, nível do
@@ -31,28 +32,32 @@ Guia de utilização (cada ecrã, como ler, exemplos de decisão): [docs/GUIA_AT
   pressão, e um aviso prioritário (chuva agora ou em <3 h e pressão a cair depressa em caixa
   branca; chuva mais tarde; ou "SEM CHUVA PRÓX. 22H"). As duas primeiras linhas cabem à
   esquerda da janela circular, para quando o glance está no topo da lista.
-- **App, 4 páginas:**
-  - **Overview:** temperatura, vento e rajada, pressão e tendência em 3 h, próximo período de chuva
-    com contagem decrescente na janela circular, resumo do mar (onda, período, próxima maré),
-    idade dos dados (invertida se velhos ou expirados).
-  - **Weather Timeline:** temperatura, chuva, vento (médio cheio, rajada pontilhada) e pressão
-    numa janela de 12 h, com cursor comum. O eixo é pontilhado no passado e cheio no futuro,
-    com uma marca na hora atual.
-  - **Marine Timeline:** ondas (total cheia, ondulação principal pontilhada), período de pico,
-    maré e vento, com a mesma hora selecionada. O vento é o da previsão terrestre (outro ponto),
-    por isso o rótulo é "VENTO T". Detalhe: onda, ondulação, 2.ª ondulação, vaga, maré e estado,
-    corrente (direção para onde corre), temperatura da água.
-  - **API Monitor:** estado por fonte (OK, CACHE, ERRO código, A PEDIR, A AGUARDAR, OFF),
-    origem e idade da posição, memória em uso, botão de atualização.
+- **App, 4 ecrãs principais** (branco sobre preto, Roboto Condensed, ícones que mudam com os dados):
+  - **Visão Geral:** data, ícone do tempo (código OMM, dia/noite), temperatura e sensação térmica,
+    vento e rajada, probabilidade de chuva (máx. nas próximas 3 h). Janela circular e cápsula com
+    o veredicto: ✓ *Condições favoráveis*, ! *Atenção: vento/chuva/…*, ✕ *Condições adversas*.
+  - **Alertas:** risco calculado nas próximas 6 h (trovoada, vento, chuva, mar, pressão, neve,
+    nevoeiro), título (*VENTO FORTE*, *TEMPO A DETERIORAR* quando há 2 ou mais riscos, *SEM
+    ALERTAS*…), quando começa, rajada e chuva máximas e recomendação (*Evitar zonas expostas*,
+    *Levar impermeável*, *Procurar abrigo*…). São indicadores calculados, **não avisos oficiais**.
+  - **Linha do Tempo:** temperatura (linha com pontos) e chuva (barras por classe) nas próximas
+    6 h, amplitude térmica, vento máximo e **janela ideal** (próximas 24 h: o maior período seguido
+    ≥ 2 h seco, prob. < 40 %, rajada < 40 km/h, de dia, sem nevoeiro). A janela circular mostra a
+    tendência da temperatura (barras a subir, a descer ou iguais).
+  - **Mar & Tempo:** perfil de 12 h (ondas desenhadas com a altura prevista, maré em linha), onda,
+    período de pico, maré com seta (enche/vaza/estofo), temperatura da água e estado do mar pela
+    escala de Douglas (*Mar chão* … *Mar muito agitado* …).
+- **Páginas de detalhe:** Weather Timeline e Marine Timeline (12 h com cursor e valores exatos) e
+  o **API Monitor** (estado por fonte, posição, memória, botão de atualização).
 
 ### Botões
 
-| Onde        | UP / DOWN                  | GPS                                                              | BACK                             |
-| ----------- | -------------------------- | ---------------------------------------------------------------- | -------------------------------- |
-| Páginas     | página anterior / seguinte | Overview → Timeline; Timeline → modo cursor; Monitor → atualizar | sai                              |
-| Modo cursor | hora anterior / seguinte   | abre/fecha valores exatos                                        | volta às páginas (mantém a hora) |
+| Onde                 | UP / DOWN                  | GPS                                                       | BACK                       |
+| -------------------- | -------------------------- | --------------------------------------------------------- | -------------------------- |
+| Ecrãs principais     | ecrã anterior / seguinte (Visão Geral → Alertas → Linha do Tempo → Mar → API Monitor) | abre a Timeline (do mar, a partir de Mar & Tempo); Monitor → atualizar | sai |
+| Timelines            | hora anterior / seguinte   | abre/fecha valores exatos                                 | volta ao ecrã de onde veio |
 
-MENU (UP premido) nas Timelines troca terra ↔ mar sem perder a hora, o modo nem o detalhe.
+MENU (UP premido) nas Timelines troca terra ↔ mar sem perder a hora nem o detalhe.
 
 Mudar de página nunca faz pedidos. Pedidos em primeiro plano só ao abrir a app (se o segundo
 plano não chegou) ou com GPS no Monitor (no mínimo 60 s entre pedidos).
@@ -102,8 +107,8 @@ Pacote para a loja: o mesmo com `--package-app -r -o bin/atmos-iq.iq` (sem `-d`)
 
 ## Testar
 
-- `tools/test.sh`: 14 testes unitários (parsers terra e mar, chuva, índices, classes, tendência,
-  marés, formatação)
+- `tools/test.sh`: 23 testes unitários (parsers terra e mar, chuva, índices, classes, tendência,
+  marés, formatação, alertas, janela ideal, estado do mar, ícones)
   no simulador, que tem de estar aberto.
 - `tools/sim.sh <página> [cursor] [detalhe]`: abre uma cópia de teste numa página, com posição
   fixa (`LAT`/`LON`, por omissão Lisboa) e estado limpo, e faz um pedido real. Exemplos:
@@ -111,11 +116,14 @@ Pacote para a loja: o mesmo com `--package-app -r -o bin/atmos-iq.iq` (sem `-d`)
   `LAT=53.27 LON=-9.05 tools/sim.sh 1` (um sítio com chuva), `tools/sim.sh 2 4 1` (mar daqui a
   4 h; ponto de teste `MLAT`/`MLON`).
 - `tools/shot.ps1 -out <png>`: captura da janela do simulador.
-- `tools/gen_fonts.py`: volta a gerar as fontes `f9`/`f13` (Pillow e numpy).
+- `tools/gen_fonts.py`: volta a gerar as fontes `f9`/`f13` (DejaVu) e `r13`/`r16`/`r20`/`r38`
+  (Roboto Condensed Bold, OFL) (Pillow e numpy).
+- `tools/gen_icons.py`: volta a gerar os ícones (fontes `ib` e `is`); com um caminho como
+  argumento grava também folhas de pré-visualização.
 
 ## Publicar na loja Connect IQ
 
-App nova e independente (UUID `6fc3146f5c48494099b8d55696178ea7`), só para o
+App nova e independente (UUID `cce109ace9d34d9ea20479f4caa13b99`), só para o
 `instinct3solar45mm`.
 
 1. Gerar o pacote (pede a chave de programador):
@@ -134,11 +142,12 @@ Imagens para a loja (pasta `store/`, geradas por scripts em `store/tools/`):
 | Ficheiro | Medida | Gerado por |
 |---|---|---|
 | `store-icon-500.png`, `store-icon-1024.png` | 500×500, 1024×1024 | `make_icon.py` |
-| `hero-1440x720.png` (texto em inglês) | 1440×720 | `make_hero.py` |
-| `screenshots/01…08-*.png` (Overview, Timeline, cursor, valores, Marine, valores do mar, API Monitor, glance) | 680×866, ≤150 KB | `capture.sh` + `crop.py` |
+| `hero-1440x720.png` (texto em português) | 1440×720 | `make_hero.py` |
+| `screenshots/01…09-*.png` (Visão Geral, Alertas, Linha do Tempo, Mar, Timeline, valores, Marine Timeline, API Monitor, glance) | 680×865, ≤150 KB | `capture.sh` + `crop.py` |
+| `DESCRICAO.md` (descrição PT/EN, novidades, palavras-chave) | — | à mão |
 
-As capturas usam dados reais do Open-Meteo para Belfast e o Mar da Irlanda (chuva e mar a
-crescer); `capture.sh` precisa do simulador aberto e livre durante ~5 min.
+As capturas usam dados reais do Open-Meteo para Bergen e o mar ao largo (vento, chuva e mar
+agitado: mostram os alertas); `capture.sh` precisa do simulador aberto e livre durante ~6 min.
 
 Notas para a submissão:
 - **Privacidade:** a posição (3 casas decimais) e o ponto marítimo são enviados ao Open-Meteo,
@@ -146,7 +155,8 @@ Notas para a submissão:
 - **Open-Meteo:** o plano sem chave é para uso não comercial; uma app gratuita cumpre. Uma app
   paga precisa do plano comercial do Open-Meteo.
 - **Fontes de ecrã:** geradas por `tools/gen_fonts.py` a partir da DejaVu Sans Condensed Bold
-  (licença livre, `tools/DejaVu-LICENSE.txt`).
+  (licença livre, `tools/DejaVu-LICENSE.txt`) e da Roboto Condensed (SIL OFL 1.1,
+  `tools/RobotoCondensed-OFL.txt`).
 
 ## Instalar por cabo (desenvolvimento)
 

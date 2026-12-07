@@ -1,14 +1,16 @@
 import Toybox.Application;
 import Toybox.Lang;
 
-// Cache persistente (Application.Storage), uma previsão e um estado por fonte. Esquema v1:
+// Cache persistente (Application.Storage), uma previsão e um estado por fonte. Esquema v2
+// (v1 não tinha "WC", "A" e "N": uma cache v1 é ignorada e volta a pedir-se):
 //
 //   "fc"  Open-Meteo atmosférico (só substituída depois de validada):
 //         {"v" 1, "src" "om", "f" pedido (epoch), "t" 1.ª hora (epoch UTC), "s" 3600,
 //          "n" número de horas, "l" [lat, lon],
 //          "T" temperatura 0,1 °C   "R" precipitação da hora anterior 0,1 mm
 //          "P" probabilidade de precipitação %   "W" vento médio km/h
-//          "G" rajada km/h   "D" direção de origem do vento °   "B" pressão MSL 0,1 hPa}
+//          "G" rajada km/h   "D" direção de origem do vento °   "B" pressão MSL 0,1 hPa
+//          "WC" código do tempo OMM   "A" sensação térmica 0,1 °C   "N" 1 dia / 0 noite}
 //   "fm"  Open-Meteo Marine, mesmo cabeçalho ("src" "omm"):
 //          "H" altura significativa cm  "HD" direção °  "HP" período 0,1 s
 //          "S" ondulação principal cm  "SD" direção °  "SP" período de pico 0,1 s
@@ -24,7 +26,7 @@ import Toybox.Lang;
 (:background, :glance)
 module Store {
 
-    const SCHEMA = 1;
+    const SCHEMA = 2;
 
     // Fontes.
     const ATM = 0;   // Open-Meteo atmosférico, posição do relógio ou fixa

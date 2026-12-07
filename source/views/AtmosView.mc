@@ -1,6 +1,7 @@
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.Position;
 import Toybox.System;
 import Toybox.Time;
@@ -8,23 +9,29 @@ import Toybox.Time.Gregorian;
 import Toybox.Weather;
 import Toybox.WatchUi;
 
-// Páginas: 0 Overview, 1 Weather Timeline, 2 Marine Timeline, 3 API Monitor.
-// Instinct 3 Solar 45 mm: 176×176, 1 bit, janela circular no canto superior direito.
+// Instinct 3 Solar 45 mm: 176×176, 1 bit, branco sobre preto (como o sistema), janela
+// circular no canto superior direito (x 113–174, y 1–63; o aro tapa o ecrã até y ≈ 76).
 //
-// Navegação (BehaviorDelegate):
-//   páginas  UP/DOWN mudam de página; GPS: Overview → Timeline, Timeline/Marine → modo cursor,
-//            Monitor → atualizar agora; BACK sai da app.
-//   cursor   UP hora anterior, DOWN hora seguinte; GPS abre/fecha os valores exatos;
-//            MENU (UP premido) troca Timeline ↔ Marine sem perder a hora;
-//            BACK volta às páginas, mantendo a hora selecionada até sair da app.
+// Páginas principais (UP/DOWN, em ciclo):
+//   0 Visão Geral    estado atual e decisão rápida
+//   1 Alertas        risco calculado nas próximas 6 h e recomendação
+//   2 Linha do Tempo evolução nas próximas 6 h e janela ideal
+//   3 Mar & Tempo    onda, período, maré, água e estado do mar
+//   4 API Monitor    estado das fontes
+// Páginas de detalhe (GPS nas páginas 0–3; BACK volta à página de onde se veio):
+//   5 Weather Timeline, 6 Marine Timeline: 12 h com cursor (UP/DOWN mudam a hora),
+//     GPS abre/fecha os valores exatos, MENU (UP premido) troca terra ↔ mar sem perder a hora.
 // Mudar de página nunca faz pedidos: só abrir a app (se o segundo plano falhou) ou GPS no Monitor.
 class AtmosView extends WatchUi.View {
 
-    const PAGES = 4;
+    const PAGES = 5;
     const PAGE_OVERVIEW = 0;
-    const PAGE_TIMELINE = 1;
-    const PAGE_MARINE = 2;
-    const PAGE_MONITOR = 3;
+    const PAGE_ALERTS = 1;
+    const PAGE_TREND = 2;
+    const PAGE_SEA = 3;
+    const PAGE_MONITOR = 4;
+    const PAGE_TIMELINE = 5;
+    const PAGE_MARINE = 6;
 
     // Timelines: 13 pontos horários (12 h) entre GX0 e GX0 + 12 × DX.
     const POINTS = 13;
@@ -41,11 +48,15 @@ class AtmosView extends WatchUi.View {
     const MANUAL_MIN_S = 60;    // intervalo mínimo entre atualizações manuais
     const AUTO_MIN_S = 300;     // ao abrir: não insiste numa tentativa recente
 
+    // Linha do Tempo: 7 pontos (agora … +6 h), centrados no ecrã.
+    const TX0 = 31;
+    const TDX = 19;
+
     var page as Number = PAGE_OVERVIEW;
-    var timeMode as Boolean = false;
     var detail as Boolean = false;
     var cursorT as Number = 0;   // hora selecionada (epoch, hora certa), comum às Timelines
 
+    private var _parent as Number = PAGE_OVERVIEW;
     private var _f as Dictionary or Null = null;   // atmosférico
     private var _m as Dictionary or Null = null;   // marítimo
     private var _now as Number = 0;
@@ -53,14 +64,30 @@ class AtmosView extends WatchUi.View {
     private var _fetch as Fetch or Null = null;
     private var _locating as Boolean = false;
 
-    // Fontes pixelizadas (tools/gen_fonts.py): 9 px (rótulos, eixo) e 13 px (texto).
+    // Fontes pixelizadas: f9/f13 (DejaVu) nas páginas de detalhe; r13…r38 (Roboto Condensed)
+    // e ícones ib/is nas páginas principais.
     private var _small as Graphics.FontType;
     private var _text as Graphics.FontType;
+    private var _r13 as Graphics.FontType;
+    private var _r16 as Graphics.FontType;
+    private var _r20 as Graphics.FontType;
+    private var _r38 as Graphics.FontType;
+    private var _ib as Graphics.FontType;
+    private var _is as Graphics.FontType;
+
+    private const C = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+    private const L = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
 
     function initialize() {
         View.initialize();
         _small = WatchUi.loadResource(Rez.Fonts.F9) as Graphics.FontType;
         _text = WatchUi.loadResource(Rez.Fonts.F13) as Graphics.FontType;
+        _r13 = WatchUi.loadResource(Rez.Fonts.R13) as Graphics.FontType;
+        _r16 = WatchUi.loadResource(Rez.Fonts.R16) as Graphics.FontType;
+        _r20 = WatchUi.loadResource(Rez.Fonts.R20) as Graphics.FontType;
+        _r38 = WatchUi.loadResource(Rez.Fonts.R38) as Graphics.FontType;
+        _ib = WatchUi.loadResource(Rez.Fonts.IB) as Graphics.FontType;
+        _is = WatchUi.loadResource(Rez.Fonts.IS) as Graphics.FontType;
     }
 
     function onShow() as Void {
@@ -175,34 +202,26 @@ class AtmosView extends WatchUi.View {
         return page == PAGE_TIMELINE || page == PAGE_MARINE;
     }
 
+    // Páginas principais: muda de página. Timelines: muda a hora do cursor.
     function move(step as Number) as Boolean {
-        if (timeMode && onTimeline() && primary() != null) {
-            cursorT += step * 3600;
-            clampCursor();
+        if (onTimeline()) {
+            if (primary() != null) {
+                cursorT += step * 3600;
+                clampCursor();
+            }
         } else {
             page = (page + step + PAGES) % PAGES;
-            timeMode = false;
-            detail = false;
-            clampCursor();
         }
         WatchUi.requestUpdate();
         return true;
     }
 
     function select() as Boolean {
-        if (page == PAGE_OVERVIEW) {
-            page = PAGE_TIMELINE;
-            clampCursor();
-        } else if (onTimeline()) {
-            if (primary() == null) {
-                return true;
-            }
-            if (!timeMode) {
-                timeMode = true;
-            } else {
+        if (onTimeline()) {
+            if (primary() != null) {
                 detail = !detail;
             }
-        } else {
+        } else if (page == PAGE_MONITOR) {
             var latest = 0;
             for (var src = Store.ATM; src <= Store.MAR; src++) {
                 var st = Store.status(src);
@@ -213,19 +232,26 @@ class AtmosView extends WatchUi.View {
             if (Time.now().value() - latest >= MANUAL_MIN_S) {
                 update(true);
             }
+        } else {
+            // Detalhe: Timeline da terra, ou do mar a partir de Mar & Tempo, na hora atual.
+            _parent = page;
+            page = page == PAGE_SEA ? PAGE_MARINE : PAGE_TIMELINE;
+            detail = false;
+            _now = Time.now().value();
+            cursorT = nowHour();
+            clampCursor();
         }
         WatchUi.requestUpdate();
         return true;
     }
 
-    // Troca de camada (Timeline ↔ Marine) mantendo a hora, o modo e o detalhe.
+    // Troca de camada (Timeline ↔ Marine) mantendo a hora e o detalhe.
     function switchLayer() as Boolean {
         if (!onTimeline()) {
             return false;
         }
         page = page == PAGE_TIMELINE ? PAGE_MARINE : PAGE_TIMELINE;
         if (primary() == null) {
-            timeMode = false;
             detail = false;
         }
         clampCursor();
@@ -236,8 +262,8 @@ class AtmosView extends WatchUi.View {
     function back() as Boolean {
         if (detail) {
             detail = false;
-        } else if (timeMode) {
-            timeMode = false;
+        } else if (onTimeline()) {
+            page = _parent;
         } else {
             return false;
         }
@@ -249,10 +275,19 @@ class AtmosView extends WatchUi.View {
 
     function onUpdate(dc as Graphics.Dc) as Void {
         _now = Time.now().value();
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
+        // Texto sem fundo: as linhas juntas não se apagam umas às outras.
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(1);
         if (page == PAGE_OVERVIEW) {
             drawOverview(dc);
+        } else if (page == PAGE_ALERTS) {
+            drawAlerts(dc);
+        } else if (page == PAGE_TREND) {
+            drawTrend(dc);
+        } else if (page == PAGE_SEA) {
+            drawSea(dc);
         } else if (page == PAGE_TIMELINE) {
             if (detail && _f != null) {
                 drawDetail(dc);
@@ -270,38 +305,356 @@ class AtmosView extends WatchUi.View {
         }
     }
 
-    // Overview: temperatura em destaque, vento, pressão, próximo evento, mar, estado.
+    // Índice da hora atual na previsão terrestre (-1 sem previsão válida).
+    private function current() as Number {
+        return _f != null ? Wx.indexAt(_f as Dictionary, _now) : -1;
+    }
+
+    // 1. Visão Geral: data, ícone do tempo, temperatura e sensação, vento e rajada,
+    // probabilidade de chuva (máxima nas próximas 3 h) e veredicto (janela e cápsula).
     private function drawOverview(dc as Graphics.Dc) as Void {
-        var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-        var cx = dc.getWidth() / 2;
-        dc.drawText(60, 20, _text, "ATMOS IQ", center);
-
-        var i = _f != null ? Wx.indexAt(_f, _now) : -1;
-        dc.drawText(64, 44, Graphics.FONT_MEDIUM, i < 0 ? Wx.NO_DATA : Wx.deci(Wx.value(_f, "T", i)) + "C", center);
-
-        // Janela: próximo evento de chuva em contagem decrescente.
-        drawSubWindow(dc, "CHUVA", Wx.rainCountdown(_f, _now));
-
-        if (i >= 0) {
-            dc.drawText(cx, 76, _text, "VENTO " + Wx.cardinal(Wx.value(_f, "D", i)) + " "
-                + Wx.speed(Wx.value(_f, "W", i)) + " R" + Wx.speed(Wx.value(_f, "G", i)) + " " + Wx.speedUnit(), center);
-            var p = Wx.value(_f, "B", i);
-            dc.drawText(cx, 94, _text, (p == null ? Wx.NO_DATA : Wx.whole(p)) + " HPA "
-                + Wx.trendName(Wx.pressureTrend(_f, i)), center);
+        drawTopLine(dc, 60, 27, null);
+        var i = current();
+        if (i < 0) {
+            drawNoData(dc);
+            return;
         }
-        dc.drawText(cx, 112, _text, Wx.rainText(_f, _now), center);
-        var j = _m != null ? Wx.indexAt(_m, _now) : -1;
-        if (j >= 0) {
-            dc.drawText(cx, 130, _text, "MAR " + Wx.metres(Wx.value(_m, "H", j)) + "M "
-                + Wx.whole(Wx.value(_m, "SP", j)) + "S " + Wx.tideText(_m, _now), center);
+        var f = _f as Dictionary;
+        var list = Insight.hazards(f, _m, _now);
+        drawSubIcon(dc, ["C", "A", "X"][Insight.verdict(list)] as String);
+
+        dc.drawText(43, 77, _ib, Insight.weatherGlyph(Wx.value(f, "WC", i), Insight.isDay(f, i)), C);
+        dc.drawLine(85, 56, 85, 111);
+        dc.drawText(129, 89, _r38, Insight.degrees(Wx.value(f, "T", i)), C);
+        dc.drawText(129, 106, _r16, "Sens. " + Insight.degrees(Wx.value(f, "A", i)), C);
+
+        dc.drawLine(4, 116, 172, 116);
+        dc.drawText(15, 125, _is, "w", C);
+        dc.drawText(27, 124, _r16, Wx.speed(Wx.value(f, "W", i)) + " " + Insight.unit(), L);
+        dc.drawText(27, 137, _r13, "Raj. " + Wx.speed(Wx.value(f, "G", i)), L);
+        dc.drawLine(99, 120, 99, 142);
+        var p = Insight.span(f, "P", i + 1, i + 3);
+        iconText(dc, 136, 130, "d", p == null ? Wx.NO_DATA : (p[1] as Number) + "%", _r16);
+
+        pill(dc, Insight.verdictPill(list), 146, 171);
+    }
+
+    // 2. Alertas: risco principal nas próximas 6 h, quando começa, rajada máxima,
+    // chuva máxima e recomendação. São indicadores calculados, não avisos oficiais.
+    private function drawAlerts(dc as Graphics.Dc) as Void {
+        var i = current();
+        if (i < 0) {
+            drawTopLine(dc, 60, 27, null);
+            drawNoData(dc);
+            return;
         }
-        drawState(dc, cx, 150);
+        var f = _f as Dictionary;
+        var list = Insight.hazards(f, _m, _now);
+        var p = Insight.primary(list);
+        // Sem risco: o ícone grande é o tempo atual (o ✓ fica na janela).
+        dc.drawText(50, 36, _ib, p == null ? Insight.weatherGlyph(Wx.value(f, "WC", i), Insight.isDay(f, i)) : "W", C);
+        drawSubIcon(dc, Insight.hazardGlyph(p));
+
+        var title = Insight.title(list, f);
+        if ((title[1] as String).equals("")) {
+            dc.drawText(88, 86, _r20, title[0] as String, C);
+        } else {
+            dc.drawText(88, 77, _r20, title[0] as String, C);
+            dc.drawText(88, 96, _r20, title[1] as String, C);
+        }
+        var when = "Nas próx. " + Insight.AHEAD + " h";
+        var t = Insight.onset(list);
+        if (t != null) {
+            var s = (t as Number) - _now;
+            when = s <= 0 ? "Agora" : s < 3600 ? "Próx. " + (s / 60) + " min" : "Próx. " + ((s + 3599) / 3600) + " h";
+        }
+        dc.drawText(88, 114, _r16, when, C);
+
+        dc.drawLine(4, 123, 172, 123);
+        var g = Insight.span(f, "G", i, i + Insight.AHEAD);
+        iconText(dc, 50, 134, "w", (g == null ? Wx.NO_DATA : Wx.speed(g[1] as Number)) + " " + Insight.unit(), _r16);
+        dc.drawLine(96, 127, 96, 142);
+        var r = Insight.span(f, "R", i, i + Insight.AHEAD);
+        var c = r == null ? -1 : Wx.rainClass(r[1] as Number);
+        iconText(dc, 134, 134, "D", c < 0 ? Wx.NO_DATA : Insight.RAIN_NAMES[c] as String, _r16);
+
+        pill(dc, Insight.advice(p), 146, 171);
+    }
+
+    // 3. Linha do Tempo: temperatura (linha com pontos) e chuva (barras) nas próximas 6 h,
+    // amplitude térmica, vento máximo e janela ideal (próximas 24 h).
+    private function drawTrend(dc as Graphics.Dc) as Void {
+        dc.drawText(60, 24, _r16, "Próx. " + Insight.AHEAD + " h", C);
+        dc.drawLine(22, 35, 100, 35);
+        var i = current();
+        if (i < 0) {
+            drawNoData(dc);
+            return;
+        }
+        var f = _f as Dictionary;
+        var n = Insight.AHEAD;
+        var sp = Insight.span(f, "T", i, i + n);
+        var t0 = Wx.value(f, "T", i);
+        var t6 = Wx.value(f, "T", i + n);
+        drawSubIcon(dc, t0 == null || t6 == null ? "F" : t6 - t0 >= 10 ? "U" : t6 - t0 <= -10 ? "D" : "F");
+
+        // Escala pelo mínimo e máximo, pelo menos 3 °C. Cada ponto tem o valor por cima e a
+        // hora por baixo; as barras de chuva são da hora anterior a cada ponto.
+        var yTop = 90;
+        var yBot = 106;
+        var base = 118;
+        var lo = sp == null ? 0 : sp[0] as Number;
+        var hi = sp == null ? 30 : sp[1] as Number;
+        if (hi - lo < 30) {
+            lo = (hi + lo) / 2 - 15;
+            hi = lo + 30;
+        }
+        dc.drawLine(TX0 - 8, base, TX0 + n * TDX + 8, base);
+        for (var k = 0; k <= n; k++) {
+            var x = TX0 + k * TDX;
+            dc.drawText(x, base + 7, _small, Wx.hour((f["t"] as Number) + (i + k) * 3600).format("%02d"), C);
+        }
+        for (var k = 1; k <= n; k++) {
+            var cl = Wx.rainClass(Wx.value(f, "R", i + k));
+            if (cl > 0) {
+                var bh = [0, 3, 6, 10, 14][cl] as Number;
+                dc.fillRectangle(TX0 + (k - 1) * TDX + 3, base - bh, TDX - 5, bh);
+            }
+        }
+        var px = -1;
+        var py = 0;
+        dc.setPenWidth(2);
+        for (var k = 0; k <= n; k++) {
+            var v = Wx.value(f, "T", i + k);
+            if (v == null) {
+                px = -1;
+                continue;
+            }
+            var x = TX0 + k * TDX;
+            var y = yBot - (v - lo) * (yBot - yTop) / (hi - lo);
+            if (px >= 0) {
+                dc.drawLine(px, py, x, y);
+            }
+            px = x;
+            py = y;
+        }
+        dc.setPenWidth(1);
+        for (var k = 0; k <= n; k++) {
+            var v = Wx.value(f, "T", i + k);
+            if (v != null) {
+                var x = TX0 + k * TDX;
+                var y = yBot - (v - lo) * (yBot - yTop) / (hi - lo);
+                for (var yy = y + 5; yy < base; yy += 3) {
+                    dc.drawPoint(x, yy);
+                }
+                dc.fillCircle(x, y, 3);
+                dc.drawText(x + 1, y - 9, _small, Wx.whole(v) + "°", C);
+            }
+        }
+
+        var range = Wx.NO_DATA;
+        if (sp != null) {
+            var a = Wx.whole(sp[0] as Number);
+            var b = Wx.whole(sp[1] as Number);
+            range = (a.equals(b) ? a : a + "–" + b) + "°C";
+        }
+        iconText(dc, 52, 138, "t", range, _r16);
+        dc.drawLine(96, 131, 96, 145);
+        var w = Insight.span(f, "W", i, i + n);
+        iconText(dc, 134, 138, "w", (w == null ? Wx.NO_DATA : Wx.speed(w[1] as Number)) + " " + Insight.unit(), _r16);
+
+        var win = Insight.windowText(Insight.idealWindow(f, _now), _now);
+        pill(dc, win == null ? ["!", "Sem janela", "ideal 24 h"] : ["c", "Janela ideal", win], 149, 172);
+    }
+
+    // 4. Mar & Tempo: perfil das próximas 12 h (maré em linha, onda cheia), onda, período
+    // de pico, maré (seta: enche / vaza / estofo), água e estado do mar (escala de Douglas).
+    private function drawSea(dc as Graphics.Dc) as Void {
+        dc.drawText(60, 24, _r16, "Mar", C);
+        dc.drawLine(22, 35, 100, 35);
+        if (_m == null) {
+            drawSubIcon(dc, "M");
+            if (Settings.marinePosition() == null) {
+                dc.drawText(88, 92, _r20, "MAR DESLIGADO", C);
+                dc.drawText(88, 114, _r13, "Definir o ponto marítimo", C);
+                dc.drawText(88, 128, _r13, "nas definições da app", C);
+            } else {
+                drawNoData(dc);
+            }
+            return;
+        }
+        var m = _m as Dictionary;
+        var j = Wx.indexAt(m, _now);
+        if (j < 0) {
+            drawSubIcon(dc, "M");
+            drawNoData(dc);
+            return;
+        }
+        var h = Wx.value(m, "H", j);
+        var sc = Insight.seaClass(h);
+        drawSubIcon(dc, sc >= 3 ? "S" : "M");
+        seaProfile(dc, m, j);
+
+        var labels = ["Onda", "Per. Pico", "Maré"];
+        var values = [Wx.metres(h) + " m", Wx.whole(Wx.value(m, "SP", j)) + " s", Wx.metres(Wx.value(m, "L", j)) + " m"];
+        for (var k = 0; k < 3; k++) {
+            var y = 84 + k * 14;
+            dc.drawText(28, y, _r16, labels[k] as String, L);
+            dc.drawText(112, y, _r16, values[k] as String, L);
+        }
+        var state = Wx.tideState(m, j);
+        dc.drawText(104, 112, _is, state.equals("ENCHE") ? "u" : state.equals("VAZA") ? "n" : "e", C);
+
+        dc.drawLine(4, 121, 172, 121);
+        iconText(dc, 88, 132, "t", "Água  " + Wx.deci(Wx.value(m, "TW", j)) + "°C", _r16);
+        var name = sc < 0 ? Wx.NO_DATA : Insight.SEA_NAMES[sc] as String;
+        pill(dc, ["v", name, ""], 146, 171);
+    }
+
+    // Perfil à esquerda da janela, 12 h a partir de agora: ondas desenhadas cuja amplitude
+    // segue a altura significativa prevista (escala até ≥ 3 m) e, por cima, a maré em linha.
+    private function seaProfile(dc as Graphics.Dc, m as Dictionary, j as Number) as Void {
+        var x0 = 10;
+        var x1 = 106;
+        var n = 12;
+        var base = 70;
+        for (var x = x0; x <= x1; x++) {
+            // Hora fracionária deste x e altura interpolada.
+            var pos = (x - x0) * n * 100 / (x1 - x0);
+            var k = pos / 100;
+            var a = Wx.value(m, "H", j + k);
+            var b = Wx.value(m, "H", j + k + 1);
+            if (a == null) {
+                continue;
+            }
+            var hgt = b == null ? a : a + (b - a) * (pos % 100) / 100;
+            hgt = hgt > 300 ? 300 : hgt;
+            var amp = 1 + hgt * 3 / 300;          // semi-amplitude 1–4 px
+            var phase = Math.sin((x - x0) * 2 * Math.PI / 24);
+            var y = base - 3 - amp - (phase * amp).toNumber();
+            dc.drawLine(x, y, x, base);
+        }
+        var tide = Insight.span(m, "L", j, j + n);
+        if (tide != null) {
+            var lo = tide[0] as Number;
+            var amp = (tide[1] as Number) - lo;
+            amp = amp < 40 ? 40 : amp;
+            dc.setPenWidth(2);
+            for (var k = 0; k < n; k++) {
+                var a = Wx.value(m, "L", j + k);
+                var b = Wx.value(m, "L", j + k + 1);
+                if (a != null && b != null) {
+                    dc.drawLine(x0 + k * 8, 56 - (a - lo) * 14 / amp, x0 + (k + 1) * 8, 56 - (b - lo) * 14 / amp);
+                }
+            }
+            dc.setPenWidth(1);
+        }
+    }
+
+    // MARK: Elementos comuns das páginas principais
+
+    // Linha do topo: data; "A atualizar" durante um pedido; caixa invertida se os dados
+    // estiverem velhos ou expirados.
+    private function drawTopLine(dc as Graphics.Dc, x as Number, y as Number, text as String or Null) as Void {
+        if (_fetch != null || _locating) {
+            dc.drawText(x, y, _r16, _locating ? "A obter posição" : "A atualizar", C);
+            return;
+        }
+        if (_f != null) {
+            var age = _now - ((_f as Dictionary)["f"] as Number);
+            if (Wx.indexAt(_f as Dictionary, _now) < 0 || age > 2 * Settings.intervalSeconds()) {
+                Graph.inverted(dc, x, y, _r16, "Dados " + Wx.age(age).toLower() + " !");
+                return;
+            }
+        }
+        dc.drawText(x, y, _r16, text == null ? Insight.dateText(_now) : text, C);
+    }
+
+    private function drawNoData(dc as Graphics.Dc) as Void {
+        drawSubIcon(dc, "A");
+        dc.drawText(88, 96, _r20, "SEM DADOS", C);
+        drawState(dc, 88, 122);
+    }
+
+    // Ícone com texto, centrados os dois em cx.
+    private function iconText(dc as Graphics.Dc, cx as Number, y as Number, icon as String, text as String,
+            font as Graphics.FontType) as Void {
+        var iw = dc.getTextWidthInPixels(icon, _is);
+        var tw = dc.getTextWidthInPixels(text, font);
+        if (iw + 4 + tw > 76 && font == _r16) {
+            font = _r13;
+            tw = dc.getTextWidthInPixels(text, font);
+        }
+        var x = cx - (iw + 4 + tw) / 2;
+        dc.drawText(x + iw / 2, y, _is, icon, C);
+        dc.drawText(x + iw + 4, y, font, text, L);
+    }
+
+    // Cápsula branca em baixo: [ícone, linha 1, linha 2] a preto. Uma linha se a 2.ª for "".
+    // Uma linha longa demais divide-se no espaço mais perto do meio.
+    private function pill(dc as Graphics.Dc, spec as Array, yTop as Number, yBottom as Number) as Void {
+        var icon = spec[0] as String;
+        var l1 = spec[1] as String;
+        var l2 = spec[2] as String;
+        if (l2.equals("") && dc.getTextWidthInPixels(l1, _r16) > 92) {
+            var cut = splitAt(l1);
+            if (cut > 0) {
+                l2 = l1.substring(cut + 1, l1.length()) as String;
+                l1 = l1.substring(0, cut) as String;
+            }
+        }
+        var font = l2.equals("") ? _r16 : _r13;
+        var tw = dc.getTextWidthInPixels(l1, font);
+        var tw2 = dc.getTextWidthInPixels(l2, font);
+        tw = tw2 > tw ? tw2 : tw;
+        var iw = dc.getTextWidthInPixels(icon, _is);
+        var w = iw + 5 + tw + 20;
+        var h = yBottom - yTop;
+        var x = 88 - w / 2;
+        dc.fillRoundedRectangle(x, yTop, w, h, 9);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        var cy = yTop + h / 2;
+        dc.drawText(x + 10 + iw / 2, cy, _is, icon, C);
+        var tx = x + 10 + iw + 5 + tw / 2;
+        if (l2.equals("")) {
+            dc.drawText(tx, cy - 1, font, l1, C);
+        } else {
+            dc.drawText(tx, cy - 6, font, l1, C);
+            dc.drawText(tx, cy + 6, font, l2, C);
+        }
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+    }
+
+    // Posição do espaço mais perto do meio do texto (-1 se não houver).
+    private function splitAt(s as String) as Number {
+        var chars = s.toCharArray();
+        var best = -1;
+        for (var k = 0; k < chars.size(); k++) {
+            if (chars[k] == ' ' && (best < 0 || (k - chars.size() / 2).abs() < (best - chars.size() / 2).abs())) {
+                best = k;
+            }
+        }
+        return best;
+    }
+
+    // Ícone da fonte IB centrado na janela circular.
+    private function drawSubIcon(dc as Graphics.Dc, icon as String) as Void {
+        var c = subCentre(dc);
+        dc.drawText(c[0], c[1], _ib, icon, C);
+    }
+
+    private function subCentre(dc as Graphics.Dc) as Array<Number> {
+        var box = (WatchUi has :getSubscreen) ? WatchUi.getSubscreen() : null;
+        if (box != null) {
+            return [(box.x as Number) + (box.width as Number) / 2, (box.y as Number) + (box.height as Number) / 2];
+        }
+        return [dc.getWidth() - 33, 33];
     }
 
     // Weather Timeline terrestre.
     private function drawTimeline(dc as Graphics.Dc) as Void {
         var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-        dc.drawText(64, 16, _text, timeMode ? "CURSOR" : "TIMELINE", center);
+        dc.drawText(64, 16, _text, "TIMELINE", center);
         if (_f == null) {
             drawEmpty(dc);
             return;
@@ -323,7 +676,7 @@ class AtmosView extends WatchUi.View {
     // maré e vento. O vento é o da previsão terrestre (outro ponto): rótulo "VENTO T".
     private function drawMarine(dc as Graphics.Dc) as Void {
         var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-        dc.drawText(64, 16, _text, timeMode ? "CURSOR" : "MARINE", center);
+        dc.drawText(64, 16, _text, "MARINE", center);
         if (_m == null) {
             if (Settings.marinePosition() == null) {
                 dc.drawText(88, 96, _text, "MAR DESLIGADO", center);
@@ -378,14 +731,17 @@ class AtmosView extends WatchUi.View {
             var spec = rows[row] as Array;
             var top = ROW_TOP + row * ROW_H;
             dc.drawLine(4, top + ROW_H, 172, top + ROW_H);
-            dc.drawText(6, top + ROW_H / 2, _small, spec[0] as String, left);
             var d = spec[1];
             var a = d instanceof Dictionary ? d[spec[2]] : null;
             if (!(a instanceof Array)) {
+                dc.drawText(6, top + ROW_H / 2, _small, spec[0] as String, left);
                 dc.drawText(GX0 + 60, top + ROW_H / 2, _small, Wx.NO_DATA, center);
                 continue;
             }
             var ws = (wsT - ((d as Dictionary)["t"] as Number)) / 3600;
+            // Rótulo e, por baixo, o valor na hora do cursor (referência para o gráfico).
+            dc.drawText(6, top + 5, _small, spec[0] as String, left);
+            dc.drawText(6, top + 14, _small, rowValue(spec[2] as String, Graph.at(a, ws + (cursorT - wsT) / 3600)), left);
             var yTop = top + 3;
             var h = ROW_H - 6;
             var kind = spec[3] as Number;
@@ -443,6 +799,30 @@ class AtmosView extends WatchUi.View {
             }
         }
         Graph.cursor(dc, xCursor, ROW_TOP - 2, yAxis);
+    }
+
+    // Valor curto de uma faixa para a coluna dos rótulos: "13°", "2.1MM", "25", "1006",
+    // "1.4M", "11S".
+    private function rowValue(key as String, v as Number or Null) as String {
+        if (v == null) {
+            return Wx.NO_DATA;
+        }
+        if (key.equals("T")) {
+            return Wx.whole(v) + "°";
+        }
+        if (key.equals("R")) {
+            return Wx.deci(v) + "MM";
+        }
+        if (key.equals("W") || key.equals("G")) {
+            return Wx.speed(v);
+        }
+        if (key.equals("B")) {
+            return Wx.whole(v);
+        }
+        if (key.equals("SP")) {
+            return Wx.whole(v) + "S";
+        }
+        return Wx.metres(v) + "M";
     }
 
     // Valores exatos da hora do cursor (terra).

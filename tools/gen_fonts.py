@@ -92,7 +92,33 @@ def write(name, line_height, base, glyphs):
     print(f"{name}: {len(glyphs)} glifos, folha {sheet_w}x{sheet_h}")
 
 
+ROBOTO_TTF = os.path.join(TOOLS, "RobotoCondensed[wght].ttf")
+DIGITS = "0123456789-.°C"
+
+
+def build_roboto(name, size, chars, threshold=THRESHOLD):
+    """Ecrãs principais (como os do relógio): Roboto Condensed Bold, licença OFL
+    (tools/RobotoCondensed-OFL.txt). Linha = altura das maiúsculas + descendente,
+    para as linhas ficarem juntas como no sistema."""
+    global THRESHOLD
+    font = ImageFont.truetype(ROBOTO_TTF, size)
+    font.set_variation_by_name("Bold")
+    old, THRESHOLD = THRESHOLD, threshold
+    glyphs = [glyph(font, ch) for ch in chars]
+    THRESHOLD = old
+    asc, desc = font.getmetrics()
+    # Sobe os glifos até ao topo dos acentos das maiúsculas: menos espaço vazio por cima.
+    top = min(g[3] for g in glyphs if g[1].any())
+    glyphs = [(c, m, xo, yo - top, adv) for c, m, xo, yo, adv in glyphs]
+    write(name, asc + desc - top, asc - top, glyphs)
+
+
 if __name__ == "__main__":
     build("f9", 9, (ring(4), 0, 2, 5))
     r5 = ring(5)
     build("f13", 13, (r5[1:, 1:] | r5[:-1, :-1], 1, 3, 6))
+    text = CHARS + "°–"
+    build_roboto("r13", 13, text, 120)
+    build_roboto("r16", 16, text)
+    build_roboto("r20", 20, text)
+    build_roboto("r38", 38, DIGITS)

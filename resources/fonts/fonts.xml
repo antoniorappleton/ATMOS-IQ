@@ -3,4 +3,12 @@
          scope="glance": também disponíveis no glance (e na app). -->
     <font id="F9" filename="f9.fnt" antialias="false" scope="glance"/>
     <font id="F13" filename="f13.fnt" antialias="false" scope="glance"/>
+    <!-- Ecrãs principais (tools/gen_fonts.py, Roboto Condensed Bold): só na app. -->
+    <font id="R13" filename="r13.fnt" antialias="false"/>
+    <font id="R16" filename="r16.fnt" antialias="false"/>
+    <font id="R20" filename="r20.fnt" antialias="false"/>
+    <font id="R38" filename="r38.fnt" antialias="false"/>
+    <!-- Ícones (tools/gen_icons.py): ib grandes (tempo, aviso, janela circular), is pequenos. -->
+    <font id="IB" filename="ib.fnt" antialias="false"/>
+    <font id="IS" filename="is.fnt" antialias="false"/>
 </fonts>

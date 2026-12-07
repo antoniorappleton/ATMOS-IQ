@@ -3,9 +3,10 @@
 # A cópia não tem glance (para o simulador abrir logo a app) e usa uma posição fixa
 # de teste. Não altera o projeto.
 #
-# Uso: tools/sim.sh <página 0-3> [cursor] [detalhe]
-#   página  0 Overview, 1 Timeline, 2 Marine, 3 API Monitor
-#   cursor  horas a somar à hora atual, entra no modo cursor (Timeline e Marine)
+# Uso: tools/sim.sh <página 0-6> [cursor] [detalhe]
+#   página  0 Visão Geral, 1 Alertas, 2 Linha do Tempo, 3 Mar & Tempo, 4 API Monitor,
+#           5 Weather Timeline, 6 Marine Timeline
+#   cursor  horas a somar à hora atual (Timelines)
 #   detalhe 1 = mostra os valores exatos
 # Variáveis: GARMIN_KEY (chave de programador), LAT/LON (posição de teste),
 # MLAT/MLON (ponto marítimo de teste).
@@ -27,8 +28,7 @@ sed -i "s|<property id=\"Lat\" type=\"string\"></property>|<property id=\"Lat\" 
 sed -i "s|<property id=\"MarineLat\" type=\"string\"></property>|<property id=\"MarineLat\" type=\"string\">$MLAT</property>|; s|<property id=\"MarineLon\" type=\"string\"></property>|<property id=\"MarineLon\" type=\"string\">$MLON</property>|" "$OUT/resources/properties/properties.xml"
 sed -i "s/    var page as Number = PAGE_OVERVIEW;/    var page as Number = ${1:-0};/" "$OUT/source/views/AtmosView.mc"
 if [ -n "$2" ]; then
-    # Modo cursor, N horas depois da hora atual.
-    sed -i "s/    var timeMode as Boolean = false;/    var timeMode as Boolean = true;/" "$OUT/source/views/AtmosView.mc"
+    # Cursor N horas depois da hora atual.
     sed -i "s/        cursorT = nowHour();/        cursorT = nowHour() + $2 * 3600;/" "$OUT/source/views/AtmosView.mc"
 fi
 if [ "$3" = 1 ]; then

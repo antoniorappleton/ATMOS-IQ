@@ -2,7 +2,7 @@
 <!-- Appleton Labs — ATMOS IQ V0.1 (watch-app com glance, Garmin Instinct 3 Solar 45 mm) -->
 <iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
     <iq:application
-        id="6fc3146f5c48494099b8d55696178ea7"
+        id="cce109ace9d34d9ea20479f4caa13b99"
         type="watch-app"
         name="@Strings.AppName"
         entry="AtmosApp"

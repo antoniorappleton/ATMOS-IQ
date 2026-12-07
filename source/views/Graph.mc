@@ -121,13 +121,13 @@ module Graph {
         }
     }
 
-    // Texto a branco sobre fundo preto (estado que exige atenção).
+    // Texto a preto sobre caixa branca (estado que exige atenção). O ecrã é branco sobre preto.
     function inverted(dc as Graphics.Dc, x as Number, yy as Number, font as Graphics.FontType, text as String) as Void {
         var w = dc.getTextWidthInPixels(text, font) + 6;
         var h = dc.getFontHeight(font);
         dc.fillRectangle(x - w / 2, yy - h / 2, w, h);
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, yy, font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
     }
 }

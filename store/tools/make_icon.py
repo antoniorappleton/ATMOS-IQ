@@ -1,7 +1,7 @@
 """Ícone da loja Connect IQ: store/store-icon-1024.png e store/store-icon-500.png.
 
-Mostrador de instrumento com a Weather Timeline: escala graduada, curva, barras de chuva
-e cursor tracejado laranja (a cor dos acentos do Instinct 3). Desenhado a 4x e reduzido.
+O anel da janela circular do Instinct 3 (com os dois arcos laranja do aro) e, dentro, os
+três temas da app: tempo (sol e nuvem), montanha (alertas) e mar (onda). Desenhado a 4x.
 
 Uso: python store/tools/make_icon.py   (a partir da pasta do projeto)
 """
@@ -36,46 +36,58 @@ def background():
     return img
 
 
+def cloud(d, x, y, w, fill):
+    """Nuvem de base plana; (x, y) canto inferior esquerdo, largura w (unidades de 1024)."""
+    h = w * 0.62
+    d.rounded_rectangle([v(x), v(y - h * 0.42), v(x + w), v(y)], radius=v(h * 0.21), fill=fill)
+    for cx, cy, r in ((0.30, 0.45, 0.20), (0.58, 0.58, 0.27), (0.80, 0.38, 0.17)):
+        d.ellipse([v(x + w * cx - w * r), v(y - h * cy - w * r), v(x + w * cx + w * r), v(y - h * cy + w * r)],
+                  fill=fill)
+
+
 def draw_icon():
     img = background()
     d = ImageDraw.Draw(img)
-    cx, cy, r = v(512), v(512), v(388)
+    cx, cy, r = 512, 512, 400
+    # Mostrador preto e anel branco (como nas janelas dos ecrãs).
+    d.ellipse([v(cx - r), v(cy - r), v(cx + r), v(cy + r)], fill=(0, 0, 0, 255))
+    d.ellipse([v(cx - r + 34), v(cy - r + 34), v(cx + r - 34), v(cy + r - 34)], outline=WHITE, width=v(26))
+    # Aro laranja em dois arcos, com cortes em cima e em baixo.
+    box = [v(cx - r), v(cy - r), v(cx + r), v(cy + r)]
+    d.arc(box, -84, 84, fill=ORANGE, width=v(22))
+    d.arc(box, 96, 264, fill=ORANGE, width=v(22))
 
-    # Anel e escala graduada (60 marcas, maiores de 5 em 5).
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=WHITE, width=v(22))
-    for k in range(60):
-        a = math.radians(k * 6)
-        long = k % 5 == 0
-        r0 = r - v(44 if long else 30)
-        r1 = r - v(16)
-        d.line([cx + r0 * math.sin(a), cy - r0 * math.cos(a), cx + r1 * math.sin(a), cy - r1 * math.cos(a)],
-               fill=WHITE if long else DIM, width=v(14 if long else 7))
+    # Sol (raios) atrás de uma nuvem, com um contorno preto a separá-los.
+    sx, sy, sr = 420, 360, 70
+    d.ellipse([v(sx - sr), v(sy - sr), v(sx + sr), v(sy + sr)], fill=WHITE)
+    for k in range(8):
+        a = math.radians(k * 45)
+        d.line([v(sx + (sr + 30) * math.cos(a)), v(sy + (sr + 30) * math.sin(a)),
+                v(sx + (sr + 70) * math.cos(a)), v(sy + (sr + 70) * math.sin(a))], fill=WHITE, width=v(26))
+    cloud(d, 420, 520, 300, (0, 0, 0, 255))
+    d2 = ImageDraw.Draw(img)
+    d2.rounded_rectangle([v(400), v(400), v(740), v(540)], radius=v(60), fill=(0, 0, 0, 255))
+    cloud(d, 440, 500, 270, WHITE)
 
-    # Barras de chuva (vazia = fraca, cheias = moderada), base comum.
-    base = v(700)
-    bars = [(300, 40, False), (360, 70, False), (420, 120, True), (480, 160, True), (540, 90, True),
-            (600, 40, False)]
-    for x, h, full in bars:
-        box = [v(x), base - v(h), v(x + 44), base]
-        if full:
-            d.rectangle(box, fill=WHITE)
-        else:
-            d.rectangle(box, outline=WHITE, width=v(10))
+    # Montanhas (picos brancos), com recorte preto entre elas.
+    d.polygon([(v(230), v(700)), (v(380), v(520)), (v(450), v(600)), (v(530), v(500)), (v(700), v(700))],
+              fill=WHITE)
 
-    # Curva da Timeline (pressão/temperatura) com ponto no cursor.
-    pts = [(250, 520), (330, 470), (410, 488), (490, 410), (570, 440), (650, 360), (740, 380)]
-    d.line([(v(x), v(y)) for x, y in pts], fill=WHITE, width=v(30), joint="curve")
-    for x, y in pts[1:-1]:
-        d.ellipse([v(x) - v(15), v(y) - v(15), v(x) + v(15), v(y) + v(15)], fill=WHITE)
-
-    # Cursor temporal tracejado laranja, com marcador e triângulo no eixo.
-    xc = v(650)
-    for y in range(v(250), v(760), v(56)):
-        d.rectangle([xc - v(9), y, xc + v(9), y + v(32)], fill=ORANGE)
-    d.ellipse([xc - v(34), v(360) - v(34), xc + v(34), v(360) + v(34)], fill=ORANGE)
-    d.polygon([(xc, v(772)), (xc - v(38), v(830)), (xc + v(38), v(830))], fill=ORANGE)
-    # Eixo.
-    d.line([v(250), v(745), v(774), v(745)], fill=DIM, width=v(8))
+    # Ondas do mar em baixo.
+    for k, y in enumerate((735, 790)):
+        pts = [(v(x), v(y + 20 * math.sin((x - 250) / 90 * math.pi))) for x in range(250, 776, 6)]
+        d.line(pts, fill=WHITE if k == 0 else DIM, width=v(30), joint="curve")
+    # Nada sai do mostrador: o que passa do anel volta a preto, e o anel é redesenhado.
+    outside = Image.new("L", (S, S), 255)
+    ImageDraw.Draw(outside).ellipse([v(cx - r + 60), v(cy - r + 60), v(cx + r - 60), v(cy + r - 60)], fill=0)
+    ring = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(ring).ellipse([v(cx - r + 2), v(cy - r + 2), v(cx + r - 2), v(cy + r - 2)], fill=255)
+    black = Image.new("RGBA", (S, S), (0, 0, 0, 255))
+    img.paste(black, (0, 0), Image.composite(ring, Image.new("L", (S, S), 0), outside))
+    d = ImageDraw.Draw(img)
+    d.ellipse([v(cx - r + 34), v(cy - r + 34), v(cx + r - 34), v(cy + r - 34)], outline=WHITE, width=v(26))
+    d.arc(box, -84, 84, fill=ORANGE, width=v(22))
+    d.arc(box, 96, 264, fill=ORANGE, width=v(22))
     return img
 
 

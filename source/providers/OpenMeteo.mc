@@ -10,6 +10,8 @@ import Toybox.Lang;
 //   precipitation: soma da hora ANTERIOR ao instante
 //   precipitation_probability: probabilidade na hora anterior
 //   wind_gusts_10m: máximo da hora anterior
+//   weather_code: código OMM (o mais severo da hora), apparent_temperature: sensação térmica,
+//   is_day: 1 de dia, 0 de noite (ícone do tempo e janela ideal)
 (:background)
 module OpenMeteo {
 
@@ -19,9 +21,10 @@ module OpenMeteo {
 
     // Nome Open-Meteo, chave na cache, fator de escala.
     const NAMES = ["temperature_2m", "precipitation", "precipitation_probability",
-        "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m", "pressure_msl"];
-    const KEYS = ["T", "R", "P", "W", "G", "D", "B"];
-    const SCALES = [10, 10, 1, 1, 1, 1, 10];
+        "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m", "pressure_msl",
+        "weather_code", "apparent_temperature", "is_day"];
+    const KEYS = ["T", "R", "P", "W", "G", "D", "B", "WC", "A", "N"];
+    const SCALES = [10, 10, 1, 1, 1, 1, 10, 1, 10, 1];
 
     function request(pos as Array, callback as Method) as Void {
         send(URL, pos, NAMES, {"wind_speed_unit" => "kmh"}, callback);
