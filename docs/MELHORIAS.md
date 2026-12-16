@@ -105,3 +105,12 @@ ecrã Visão Geral correto, a 53,8/123,9 KB.
 - **Chave de assinatura do `.iq`.** `tools/test.sh` usa por omissão a chave do outro
   computador (`Tools/garmin-key`). Se a app já foi submetida à loja com essa chave, todas
   as versões têm de usar a mesma. Não gerei `.iq`: confirmar primeiro qual a chave.
+
+**Decidido (16/12):**
+- **Posição: fica com 3 casas (~100 m).** O utilizador preferiu temperaturas certas na serra.
+- **Chave de assinatura: a do Desktop (`Desktop/Garmin/developer_key`).** O `atmos-iq.iq` de
+  30/11 traz um `dev_key.pub` com o mesmo módulo que essa chave, e `Tools/garmin-key` não
+  existe neste PC. `tools/sim.sh`, `tools/test.sh` e `store/tools/capture.sh` usam agora a
+  chave do Desktop e, se ela faltar, `Tools/garmin-key`. Novo `bin/atmos-iq.iq` gerado com
+  essa chave (não vai para o git). A cópia de segurança da chave está em
+  `Desktop/Garmin/Chaves-backup/Garmin-Desktop/`.

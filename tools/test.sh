@@ -4,7 +4,9 @@
 set -e
 PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="$(tr -d '\r\n' < "$APPDATA/Garmin/ConnectIQ/current-sdk.cfg")"
-KEY="${GARMIN_KEY:-$USERPROFILE/Tools/garmin-key/developer_key}"
+# A chave que assinou o .iq da loja (Desktop/Garmin); a Tools/garmin-key só existe no outro PC.
+KEY="${GARMIN_KEY:-$USERPROFILE/Desktop/Garmin/developer_key}"
+[ -f "$KEY" ] || KEY="$USERPROFILE/Tools/garmin-key/developer_key"
 OUT="${TEMP:-/tmp}/atmos-test"
 rm -rf "$OUT" && mkdir -p "$OUT"
 cp -R "$PROJECT/manifest.xml" "$PROJECT/resources" "$PROJECT/source" "$PROJECT/tests" "$OUT/"

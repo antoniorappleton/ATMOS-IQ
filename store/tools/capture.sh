@@ -42,7 +42,9 @@ shot 08-api-monitor 35 4
 # Glance: a app normal (com glance) abre no glance e lê a mesma cache.
 [ "$ONLY" = "  " ] || [[ "$ONLY" == *" 09-glance "* ]] || exit 0
 SDK="$(tr -d '\r\n' < "$APPDATA/Garmin/ConnectIQ/current-sdk.cfg")"
-KEY="${GARMIN_KEY:-$USERPROFILE/Tools/garmin-key/developer_key}"
+# A chave que assinou o .iq da loja (Desktop/Garmin); a Tools/garmin-key só existe no outro PC.
+KEY="${GARMIN_KEY:-$USERPROFILE/Desktop/Garmin/developer_key}"
+[ -f "$KEY" ] || KEY="$USERPROFILE/Tools/garmin-key/developer_key"
 java -Dfile.encoding=UTF-8 -jar "$SDK/bin/monkeybrains.jar" -o bin/atmos.prg -f monkey.jungle \
     -y "$KEY" -d instinct3solar45mm 2>&1 | grep -E "ERROR|BUILD"
 # Duas vezes: o "fantasma" que o simulador deixa no ecrã preto passa a ser o próprio glance.

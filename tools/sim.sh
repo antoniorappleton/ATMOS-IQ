@@ -13,7 +13,9 @@
 set -e
 PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="$(tr -d '\r\n' < "$APPDATA/Garmin/ConnectIQ/current-sdk.cfg")"
-KEY="${GARMIN_KEY:-$USERPROFILE/Tools/garmin-key/developer_key}"
+# A chave que assinou o .iq da loja (Desktop/Garmin); a Tools/garmin-key só existe no outro PC.
+KEY="${GARMIN_KEY:-$USERPROFILE/Desktop/Garmin/developer_key}"
+[ -f "$KEY" ] || KEY="$USERPROFILE/Tools/garmin-key/developer_key"
 LAT="${LAT:-38.72}"
 LON="${LON:--9.14}"
 MLAT="${MLAT:-38.780}"
