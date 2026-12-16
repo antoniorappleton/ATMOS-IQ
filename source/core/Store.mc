@@ -49,7 +49,18 @@ module Store {
     }
 
     function saveForecast(src as Number, f as Dictionary) as Void {
-        Application.Storage.setValue(FORECAST_KEYS[src], f);
+        put(FORECAST_KEYS[src], f);
+    }
+
+    // Storage.setValue sem fechar a app, o glance ou o serviço: com a memória cheia
+    // devolve false e fica o valor que havia (a cache anterior continua a servir).
+    function put(key as String, value as Application.PropertyValueType) as Boolean {
+        try {
+            Application.Storage.setValue(key, value);
+            return true;
+        } catch (e) {
+            return false;
+        }
     }
 
     // [última tentativa, último sucesso, último código] (null se nunca houve).
@@ -61,7 +72,7 @@ module Store {
     // Uma escrita por pedido: tentativa, sucesso (se houve) e código.
     function saveStatus(src as Number, now as Number, code as Number, ok as Boolean) as Void {
         var s = status(src);
-        Application.Storage.setValue(STATUS_KEYS[src], [now, ok ? now : s[1], code]);
+        put(STATUS_KEYS[src], [now, ok ? now : s[1], code]);
     }
 
     // Posição de cada fonte: terrestre = fixa ou a última guardada pela app;

@@ -66,6 +66,14 @@ class Fetch {
             + stats.usedMemory + "/" + stats.totalMemory);
         f = null;
         _index++;
+        if (code == -104) {
+            // Sem ligação ao telemóvel: os pedidos seguintes falhariam da mesma forma.
+            // Ficam marcados com o mesmo código, sem gastar tempo nem bateria a tentar.
+            while (_index < _queue.size()) {
+                Store.saveStatus((_queue[_index] as Array)[0] as Number, now, code, false);
+                _index++;
+            }
+        }
         next();
     }
 }

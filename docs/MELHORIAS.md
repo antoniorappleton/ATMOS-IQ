@@ -21,10 +21,10 @@ aguenta no aparelho:
 
 ## 2. Correções pequenas (pouco esforço, evitam falhas raras)
 
-1. **Gravar com `try/catch`.** `Store.saveForecast`, `Store.saveStatus` e `Locator.remember`
+1. **[feito 16/12] Gravar com `try/catch`.** `Store.saveForecast`, `Store.saveStatus` e `Locator.remember`
    chamam `Storage.setValue` sem proteção. Com o armazenamento cheio, o serviço em segundo
    plano termina com erro e a app pode fechar ao abrir. O Socorro Perto já teve este caso.
-2. **Parar a fila com -104.** Hoje, sem telemóvel, a fila tenta o pedido do mar depois de
+2. **[feito 16/12] Parar a fila com -104.** Hoje, sem telemóvel, a fila tenta o pedido do mar depois de
    o da terra já ter falhado. Com -104 (ou -2), parar a fila e marcar as duas fontes.
    Poupa bateria e tempo.
 3. **Posição do serviço em segundo plano.** O serviço usa a última posição que a app
@@ -78,3 +78,30 @@ aguenta no aparelho:
 
 - A app já foi submetida à loja (beta ou pública)? Ver o item 5.
 - O serviço em segundo plano consegue ler `Position.getInfo()` no Instinct 3? Ver o item 3.
+
+## 2026-12-16: segurança do relógio e dos dados
+
+**Pedido:** fazer as melhorias com cuidado sobretudo com a segurança do relógio e dos dados.
+
+**Verificado:**
+- Não há segredos no histórico do git. O `.gitignore` já cobre `developer_key*`, `*.der`,
+  `*.pem`, `secrets/` e os pacotes.
+- Os pedidos levam só a posição com 3 casas decimais (~100 m) e o ponto marítimo. A consola
+  regista o código e a memória, nunca a posição.
+
+**Feito:**
+- `Store.put()`: todas as gravações (previsões, estados e `loc`) passam por `try/catch`.
+  Com a memória cheia, a app, o glance e o serviço não fecham, e fica a cache anterior.
+- `Fetch`: com -104 (sem telemóvel), as fontes que faltam ficam marcadas com -104, sem
+  tentar o pedido.
+
+**Testado:** compila; 23/23 testes no simulador; pedido real (Lisboa, terra e mar) com o
+ecrã Visão Geral correto, a 53,8/123,9 KB.
+
+**Por decidir:**
+- **Posição com 2 casas (~1 km) em vez de 3.** Esconde mais a morada. Mas o Open-Meteo
+  corrige a temperatura pela altitude do ponto pedido, e na serra 1 km pode mudar a
+  altitude em centenas de metros (1 a 3 °C). Fica com 3 casas até haver decisão.
+- **Chave de assinatura do `.iq`.** `tools/test.sh` usa por omissão a chave do outro
+  computador (`Tools/garmin-key`). Se a app já foi submetida à loja com essa chave, todas
+  as versões têm de usar a mesma. Não gerei `.iq`: confirmar primeiro qual a chave.

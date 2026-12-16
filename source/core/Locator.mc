@@ -56,7 +56,7 @@ module Locator {
         var old = Application.Storage.getValue("loc");
         if (!(old instanceof Array) || old.size() != 4 || old[3] != src || Store.moved(old, loc, 0.01)
                 || !(old[2] instanceof Number) || when - (old[2] as Number) > 3600) {
-            Application.Storage.setValue("loc", loc);
+            Store.put("loc", loc);
         }
         return loc;
     }
