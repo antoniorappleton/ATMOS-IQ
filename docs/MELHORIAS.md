@@ -114,3 +114,12 @@ ecrã Visão Geral correto, a 53,8/123,9 KB.
   chave do Desktop e, se ela faltar, `Tools/garmin-key`. Novo `bin/atmos-iq.iq` gerado com
   essa chave (não vai para o git). A cópia de segurança da chave está em
   `Desktop/Garmin/Chaves-backup/Garmin-Desktop/`.
+
+
+## 2026-12-17: textos da loja, manual em PDF e preço
+
+**Pedido:** atualizar o site com a evolução das apps, preparar a venda na loja Connect IQ e fazer manuais de utilização para descarregar do aroundwise.pt.
+
+**Feito:** textos da loja revistos em `store/` (descrição PT/EN, novidades, link do manual, secção "Preço"). Manual em PDF: https://aroundwise.pt/uploads/manuais/atmos-iq.pdf (fonte em `appleton-labs-site/manuais/`). Regras de venda da Garmin em `appleton-labs-site/VENDA-APPS-GARMIN.md`: a Garmin fica com 15% do preço sem IVA; a taxa anual (100 USD) e a candidatura a merchant estão por confirmar no portal.
+
+**Decisão sugerida:** não pôr preço enquanto usar a API gratuita do Open-Meteo (não comercial); antes, plano comercial com a chave num Worker. Os marcadores • da descrição passaram a - (a loja recusa •).
